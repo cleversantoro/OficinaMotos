@@ -1,10 +1,11 @@
-﻿using OficinaMotos.Application.Services.Seguranca;
+using OficinaMotos.Application.Services.Seguranca;
 using OficinaMotos.Application.Services.Dashboard;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using OficinaMotos.Application.Interfaces;
 using OficinaMotos.Application.Mappings;
+using OficinaMotos.Application.Observability;
 using OficinaMotos.Application.Services.Cliente;
 using OficinaMotos.Application.Services.Estoque;
 using OficinaMotos.Application.Services.Financeiro;
@@ -28,8 +29,9 @@ namespace OficinaMotos.Application.IoC
             // 0. QuestPDF Community License
             QuestPDF.Settings.License = LicenseType.Community;
 
-            // 1. AutoMapper
+            // 1. AutoMapper e Métricas
             services.AddAutoMapper(cfg => cfg.AddProfile<DomainToDTOMappingProfile>());
+            services.AddSingleton<OficinaMetrics>();
 
             // 2. Services
             services.AddScoped<Interfaces.Cliente.IClienteService, ClienteService>();

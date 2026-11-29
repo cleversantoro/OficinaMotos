@@ -7,6 +7,7 @@ using FluentValidation;
 using OficinaMotos.Application.DTOs.Requests.OrdemServico;
 using OficinaMotos.Application.DTOs.Responses.OrdemServico;
 using OficinaMotos.Application.Interfaces.OrdemServico;
+using OficinaMotos.Application.Observability;
 using OficinaMotos.Application.Validators.OrdemServico;
 using OficinaMotos.Domain.Entities;
 using OficinaMotos.Domain.Enums;
@@ -22,18 +23,21 @@ namespace OficinaMotos.Application.Services.OrdemServico
         private readonly IMapper _mapper;
         private readonly IOrdemServicoPagamentoRepository _pagamentoRepository;
         private readonly IFinanceiroContaReceberRepository _contaReceberRepository;
+        private readonly OficinaMetrics? _metrics;
         private readonly CreateOrdemServicoValidator _createValidator = new();
 
         public OrdemServicoService(
             IOrdemServicoRepository repository,
             IMapper mapper,
             IOrdemServicoPagamentoRepository pagamentoRepository,
-            IFinanceiroContaReceberRepository contaReceberRepository)
+            IFinanceiroContaReceberRepository contaReceberRepository,
+            OficinaMetrics? metrics = null)
         {
             _repository = repository;
             _mapper = mapper;
             _pagamentoRepository = pagamentoRepository;
             _contaReceberRepository = contaReceberRepository;
+            _metrics = metrics;
         }
 
         public async Task<List<OrdemServicoResponseDTO>> GetAllAsync()
@@ -64,6 +68,7 @@ namespace OficinaMotos.Application.Services.OrdemServico
                 entity.DataAbertura = request.DataAbertura;
             }
             var created = await _repository.AddAsync(entity);
+            _metrics?.RegistrarOsCriada(created.Prioridade.ToString());
             return _mapper.Map<OrdemServicoResponseDTO>(created);
         }
 
@@ -97,6 +102,10 @@ namespace OficinaMotos.Application.Services.OrdemServico
             entity.SetUpdated();
 
             await _repository.UpdateAsync(entity);
+            if (request.Status == OrdemServicoEnum.Concluida)
+            {
+                _metrics?.RegistrarOsConcluida("update");
+            }
             return _mapper.Map<OrdemServicoResponseDTO>(entity);
         }
 
@@ -115,6 +124,10 @@ namespace OficinaMotos.Application.Services.OrdemServico
             entity.SetUpdated();
 
             await _repository.UpdateAsync(entity);
+            if (novoStatus == OrdemServicoEnum.Concluida)
+            {
+                _metrics?.RegistrarOsConcluida("change_status");
+            }
             return _mapper.Map<OrdemServicoResponseDTO>(entity);
         }
 
@@ -197,6 +210,7 @@ namespace OficinaMotos.Application.Services.OrdemServico
                 ordem.Historico?.Clear();
 
                 await _repository.UpdateAsync(ordem);
+                _metrics?.RegistrarOsConcluida("pagamento_quitado");
             }
 
             // 3. Gerar lanÃ§amento automÃ¡tico em ContasReceber
@@ -217,6 +231,7 @@ namespace OficinaMotos.Application.Services.OrdemServico
             };
 
             await _contaReceberRepository.AddAsync(contaReceber);
+            _metrics?.RegistrarPagamento(request.Metodo ?? "Geral", request.Valor);
 
             var response = _mapper.Map<OrdemServicoPagamentoResponseDTO>(pagamentoCriado);
             response.StatusOrdemServico = ordem.Status.ToString();
