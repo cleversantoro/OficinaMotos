@@ -1,45 +1,41 @@
 # Decisões Arquiteturais — Oficina MotoPro
 
-**Última atualização:** 2026-07-18
+**Última atualização:** 2026-11-28 (revisão v2.0)
 
 Este arquivo registra as decisões arquiteturais e técnicas do projeto no formato ADR (Architecture Decision Record).
-Para decisões detalhadas com diagramas e contexto de bounded contexts, consulte [arquitetura.md](arquitetura.md).
+Para diagramas C4 e detalhamento de bounded contexts, consulte [arquitetura.md](arquitetura.md).
 
 ---
 
-## ADR-001 — Clean Architecture com 4 projetos separados
+## ADR-001 — Clean Architecture com 4 projetos + projeto de testes
 
-**Data:** Dezembro/2025 | **Status:** Implementado
+**Data:** Dezembro/2025 (atualizado Novembro/2026) | **Status:** Implementado
 
-**Decisão:** Separar a solução em 4 projetos respeitando `API → Application → Domain ← Infrastructure`.
+**Decisão:** Separar a solução em `API → Application → Domain ← Infrastructure`, acompanhada pelo projeto `OficinaMotos.Tests` (xUnit).
 
 **Benefícios:** Isolamento de frameworks; testabilidade sem dependência de ASP.NET ou EF Core.
-
-**Custo:** Boilerplate — cada entidade exige ~3-4 arquivos (interface repo + implementação + registro IoC + service).
 
 ---
 
 ## ADR-002 — Único DbContext para todos os Bounded Contexts
 
-**Data:** Dezembro/2025 | **Status:** Implementado (débito arquitetural)
+**Data:** Dezembro/2025 | **Status:** Implementado (débito arquitetural DA-002)
 
-**Decisão:** Um único `OficinaContext` com 63 `DbSet<T>`.
+**Decisão:** Um único `OficinaContext` com 60 `DbSet<T>` e filtro global de soft delete (`DeletedAt == null`).
 
-**Benefícios:** Simplicidade — um schema, migrações centralizadas, joins SQL cross-BC.
+**Custo:** Viola o isolamento estrito de BCs (`Financeiro.cs` ainda referencia `OrdemServico`, `Cliente` e `Fornecedor`).
 
-**Custo:** Viola o isolamento de BCs. Impede deploy independente por contexto. `FinanceiroPagamento` referencia `OrdemServico` e `Cliente` diretamente (violação CONSTITUTION.md §I).
-
-**Resolução planejada:** Introduzir Anti-Corruption Layer entre BC Financeiro e BC OS/Cadastro — substituir navigation properties por IDs externos com eventos de domínio.
+**Resolução planejada:** Introduzir Anti-Corruption Layer (ACL) entre BC Financeiro e BC OS/Cadastro.
 
 ---
 
 ## ADR-003 — JWT gerado no Controller
 
-**Data:** Dezembro/2025 | **Status:** Implementado
+**Data:** Dezembro/2025 | **Status:** Implementado (candidato a refatoração)
 
-**Decisão:** `AuthService` (Application) valida credenciais e retorna `LoginDataResult`. Serialização do JWT ocorre no `AuthController`.
+**Decisão:** `AuthService` valida credenciais; geração do JWT ocorre em `AuthController`.
 
-**Custo:** Controller contém lógica não trivial. Candidato a extração em `ITokenService`.
+**Custo:** Controller concentra lógica de segurança. Recomendado extrair para `ITokenService` na camada `Application`.
 
 ---
 
@@ -47,9 +43,9 @@ Para decisões detalhadas com diagramas e contexto de bounded contexts, consulte
 
 **Data:** Dezembro/2025 | **Status:** Implementado
 
-**Decisão:** `IRepository<T>` fornece CRUD básico; repositórios especializados herdam e adicionam queries específicas.
+**Decisão:** `IRepository<T>` fornece CRUD básico (com soft delete); repositórios especializados adicionam queries específicas e projeções.
 
-**Custo:** `GetAllAsync()` sem filtros pode retornar tabelas inteiras em produção (risco de performance).
+**Custo:** Evitar uso irrestrito de `GetAllAsync()` sem paginação em tabelas volumosas.
 
 ---
 
@@ -57,9 +53,7 @@ Para decisões detalhadas com diagramas e contexto de bounded contexts, consulte
 
 **Data:** 2025 | **Status:** Implementado
 
-**Decisão:** `AuthService` usa `signal<CurrentUser | null>` + `computed(() => isAuthenticated)`.
-
-**Benefícios:** Reatividade sem subscriptions. Compatível com OnPush. Performance otimizada.
+**Decisão:** `AuthService` usa `signal<CurrentUser | null>` + `computed(() => isAuthenticated)` com suporte a refresh token e guards funcionais (`authGuard`, `roleGuard`, `ordensPermissionGuard`).
 
 ---
 
@@ -67,30 +61,59 @@ Para decisões detalhadas com diagramas e contexto de bounded contexts, consulte
 
 **Data:** 2025 | **Status:** Implementado e respeitado
 
-**Decisão:** Todos os endpoints declarados no objeto `apiPaths` em `core/services/api-paths.ts`. Services nunca hardcodam URLs.
-
-**Benefícios:** Mudança de URL propagada em um único arquivo.
+**Decisão:** Todos os endpoints declarados em `core/services/api-paths.ts`; services não hardcodam URLs.
 
 ---
 
-## ADR-007 — Observabilidade configurada desde o desenvolvimento
+## ADR-007 — Observabilidade com OpenTelemetry + Serilog + Stack Docker `monitoring`
 
-**Data:** 2025 | **Status:** Implementado
+**Data:** 2025 (atualizado 2026-11-28) | **Status:** Implementado (6/6 pontos concluídos)
 
-**Decisão:** Serilog + OpenTelemetry configurados desde o início do projeto.
-
-**Stack:** Serilog (Console · Seq · Elasticsearch) + OTel (Prometheus · OTLP/Jaeger)
+**Decisão:** Adotar OpenTelemetry 1.16.0 (OTLP gRPC `:4317` + Prometheus `/metrics` + Runtime + EF Core + métricas de negócio `OficinaMotos.Business`), Serilog com `ActivityEnricher` (`TraceId`/`SpanId`) e Health Checks (`/health`, `/health/live`, `/health/ready`), integrados à stack Docker `monitoring` (OTel Collector → Prometheus, Tempo, Loki e Grafana). Sinks Seq e Elasticsearch foram descontinuados em `appsettings.json`.
 
 ---
 
-## Débitos de Decisão (a resolver)
+## ADR-008 — Migração de PrimeNG para Angular Material 21 + Componentes Compartilhados
 
-| ID | Decisão Pendente | Sprint | Prioridade |
-|----|-----------------|--------|-----------|
-| DA-001 | Aplicar `[Authorize]` globalmente — 57 controllers expostos | Sprint 1 | 🔴 Crítico |
-| DA-002 | Refatorar `FinanceiroPagamento` para ACL (Anti-Corruption Layer) | Pós v1.0 | 🟡 Médio |
-| DA-003 | Mover chave JWT para variável de ambiente / secrets | Sprint 1 | 🔴 Crítico |
-| DA-004 | Reativar Soft Delete em `BaseEntity` | Sprint 1 | 🔴 Crítico |
-| DA-005 | Migrar token JWT de `localStorage` para `HttpOnly` cookie | Pós v1.0 | 🟡 Médio |
-| DA-006 | Implementar lazy loading nas rotas Angular | Pós v1.0 | 🟢 Baixo |
-| DA-007 | CORS: ler origens de `appsettings.json` em vez de hardcoded | Sprint 6 | 🟢 Baixo |
+**Data:** Novembro/2026 | **Status:** Implementado (regra `.agents/rules/frontend-angular-material.md`)
+
+**Decisão:** Remover completamente o PrimeNG e padronizar a UI sobre **Angular Material 21** (`@angular/material`, `@angular/cdk`) + TailwindCSS 3, preservando componentes compartilhados próprios (`<app-datatable>`, `<app-confirm-modal>`, `<app-toast>`, `<app-file-upload>`).
+
+**Benefícios:** Menor acoplamento a temas proprietários, melhor integração com Angular 21 e controle total do tema escuro/laranja da oficina.
+
+---
+
+## ADR-009 — Unificação Cadastral v2: `Pessoas` e `Prestadores` (`oficina_db`)
+
+**Data:** Novembro/2026 | **Status:** Implementado
+
+**Decisão:** Evoluir o schema MySQL para a versão v2 (`oficina_db`, 60 tabelas), centralizando dados cadastrais comuns (PF/PJ, documentos, endereços, contatos, anexos) no módulo **Pessoas** e consolidando **Mecânicos** sob o módulo **Prestadores** (com rotas `/mecanicos*` redirecionando para `/prestadores*`).
+
+**Custo imediato:** Quebrou a compilação de testes unitários legados em `OficinaMotos.Tests` (DA-008) e 1 spec em `clientes.service.spec.ts`, exigindo adequação imediata.
+
+---
+
+## ADR-010 — Vitest como Test Runner do Frontend Angular 21
+
+**Data:** Novembro/2026 | **Status:** Implementado
+
+**Decisão:** Adotar **Vitest 4** + `jsdom` (via `@angular/build` / `ng test`) no lugar de Karma/Jasmine.
+
+**Benefícios:** Execução rápida (~11s para 55 suítes / 280 testes) sem dependência de browser headless pesado em desenvolvimento.
+
+---
+
+## Quadro de Débitos de Decisão
+
+| ID | Decisão / Débito | Prioridade | Status |
+|---|---|---|---|
+| DA-001 | Aplicar `[Authorize]` globalmente via `FallbackPolicy` | — | ✅ **Resolvido** |
+| DA-002 | Refatorar `Financeiro.cs` para ACL (remover navegações cross-BC) | 🟡 Médio | Aberto |
+| DA-003 | Remover chave JWT e senha de BD do `appsettings.json` versionado | 🔴 Alto | Parcial (fail-fast pronto; arquivo ainda contém segredo dev) |
+| DA-004 | Ativar `ValidateIssuer`, `ValidateAudience` e `RequireHttpsMetadata` por ambiente | 🟡 Médio | Aberto |
+| DA-005 | Migrar token JWT de `localStorage` para `HttpOnly` cookie | 🟡 Médio | Aberto |
+| DA-006 | Lazy loading nas rotas Angular | — | ✅ **Resolvido** |
+| DA-007 | Ler origens CORS de `appsettings.json` em vez de hardcoded | 🟢 Baixo | Aberto |
+| DA-008 | Corrigir compilação de `OficinaMotos.Tests` pós-migração v2 | — | ✅ **Resolvido** (`61/61` BE · `280/280` FE) |
+| DA-009 | Criar CI/CD (GitHub Actions) + Dockerfiles de produção | 🟡 Alto | Aberto |
+| DA-010 | Limpar legado (`features/mecanicos/`, `<Compile Remove>`, NuGets Seq/Elasticsearch) | 🟢 Baixo | Aberto |

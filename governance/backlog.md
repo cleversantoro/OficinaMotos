@@ -1,9 +1,9 @@
 # Product Backlog — Oficina MotoPro
 
-**Gerado em:** 2026-07-18 | **Atualizado em:** 2026-11-17
-**Versão:** 2.0
-**Base:** Auditoria 2026-07-18 · Conclusão dos 6 Epics em 2026-11-17
-**Estado do projeto:** Backend 100% (49/49 testes) · Frontend 100% (43 suítes / 240/240 testes) · Backlog 36/36 US concluídas ✅
+**Gerado em:** 2026-07-18 | **Atualizado em:** 2026-11-28
+**Versão:** 3.0
+**Base:** Auditoria 2026-11-28 · Epics 01–07 concluídos (v1.0 + Migração v2 + Angular Material + Observabilidade 6/6) · Novos Epics 08–09 abertos para estabilização, hardening e evolução
+**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `61/61` ✅ · Frontend Vitest `280/280` (`55/55` suítes) ✅ · Backlog: `40/46` US concluídas (6 abertas em EPIC-08 e EPIC-09)
 
 ---
 
@@ -569,22 +569,136 @@
 
 ---
 
+# EPIC-07 — Evolução v2: Angular Material, Pessoas/Prestadores e Observabilidade ✅
+
+> Concluído entre 2026-11-17 e 2026-11-28.
+
+### US-037-HIST (Concluída) — Migração Frontend PrimeNG → Angular Material 21 ✅
+- [x] Remoção total de PrimeNG e adoção de `@angular/material` + `@angular/cdk` 21.2.14
+- [x] Criação e adoção dos componentes compartilhados `<app-datatable>` e `<app-confirm-modal>`
+- [x] Lazy loading (`loadComponent`) em todas as rotas protegidas
+
+### US-038-HIST (Concluída) — Migração Schema v2 (`oficina_db`: Pessoas e Prestadores) ✅
+- [x] Schema MySQL 8 v2 com 60 tabelas (`oficina-motos-docs/database/oficina_db_new_mysql8.sql`)
+- [x] Novos módulos `Pessoas` (7 controllers) e `Prestadores` (6 controllers)
+- [x] Redirecionamento de rotas `/mecanicos*` → `/prestadores*` no frontend
+
+### US-039-HIST (Concluída) — Observabilidade Completa da API (OBS-01 a OBS-06) ✅
+- [x] Health Checks (`/health`, `/health/live`, `/health/ready` + `OficinaContext` MySQL)
+- [x] Scraping Prometheus (`/metrics`) compatível com `FallbackPolicy`
+- [x] Correlação Logs ↔ Traces (`ActivityEnricher` + `TraceId`/`SpanId` no Serilog)
+- [x] Métricas de Runtime (.NET CLR/GC) e Negócio (`OficinaMotos.Business`)
+- [x] Atualização OpenTelemetry para `1.16.0` (0 avisos `NU1902`)
+- [x] Integração OTLP ponta a ponta com stack Docker `monitoring` (`C:\Projetos\Monitoring`)
+
+---
+
+# EPIC-08 — Estabilização Pós-v2, Hardening de Produção e CI/CD 🔴 (PRIORIDADE ATUAL)
+
+> Bloqueadores reais identificados na auditoria de 2026-11-28 para liberação segura em produção.
+
+### US-037 — Restaurar suíte de testes Backend (`OficinaMotos.Tests`) e specs no Frontend ✅
+
+**Prioridade:** 🔴 Must | **Estimativa:** M | **Sprint:** 7 | **Status:** ✅ Concluída em 2026-11-28
+
+**Critério de aceite:**
+- `dotnet test oficina-motos-api/src/OficinaMotos.Tests/OficinaMotos.Tests.csproj` compila e passa 100% (`61/61` testes)
+- `ng test --watch=false` passa 100% (`55/55` suítes, `280/280` testes)
+
+**Tasks:**
+- [x] T-037.1 — Atualizar entidades/DTOs v2 (`Pessoa`, `Prestador`, `Veiculo`, `EstoquePeca`, `BaseEntity`) nas 9 suítes afetadas de `OficinaMotos.Tests`
+- [x] T-037.2 — Corrigir referência de `PessoaRepository` (`PessoaRepo`) em `PessoaServiceTests.cs` e contratos de `DashboardServiceTests` / `SoftDeleteAndOrdemServicoContractTests`
+- [x] T-037.3 — Alinhar `clientes.service.spec.ts` (contrato normalizado v2) e `mecanico-detalhe.spec.ts` (redirect `/mecanicos/:id` → `prestadores/:id`)
+
+---
+
+### US-038 — Hardening de Segurança para Produção (OWASP A02 / A05)
+
+**Prioridade:** 🔴 Must | **Estimativa:** S | **Sprint:** 7
+
+**Critério de aceite:**
+- `appsettings.json` sem chave JWT real e sem senha de banco versionadas (usar `dotnet user-secrets` / env vars)
+- `Program.cs` valida `Issuer` e `Audience` via configuração e ativa `RequireHttpsMetadata = !IsDevelopment()`
+- Origens CORS lidas de `appsettings.json` (`Cors:AllowedOrigins[]`)
+- `OpenTelemetry:PrometheusRequireAuth` configurado adequadamente para ambiente de produção
+
+**Tasks:**
+- [ ] T-038.1 — Remover `Jwt:Key` e senha `root` de `appsettings.json` (manter placeholders vazios + `appsettings.Development.json` fora de produção)
+- [ ] T-038.2 — Configurar `ValidateIssuer`, `ValidateAudience` e `RequireHttpsMetadata` por ambiente em `Program.cs`
+- [ ] T-038.3 — Ler `Cors:AllowedOrigins` de `IConfiguration` em `Program.cs`
+
+---
+
+### US-039 — Pipeline CI/CD e Containerização (GitHub Actions + Docker)
+
+**Prioridade:** 🔴 Must | **Estimativa:** M | **Sprint:** 7
+
+**Critério de aceite:**
+- Workflow `.github/workflows/ci.yml` executa `dotnet build`, `dotnet test`, `npm run lint`, `npm test` e `npm run build` em cada push/PR
+- `Dockerfile` multi-stage para API (.NET 8) e Frontend (Nginx + Angular) + `docker-compose.yml` funcional
+
+**Tasks:**
+- [ ] T-039.1 — Criar `.github/workflows/ci.yml` para validação automática de API e Frontend
+- [ ] T-039.2 — Criar `Dockerfile` para `oficina-motos-api` e `oficina-motos-web`
+- [ ] T-039.3 — Criar `docker-compose.yml` integrando API, Web, MySQL 8 e rede opcional de observabilidade
+
+---
+
+### US-040 — Limpeza de Legado Pós-Migração v2 e Observabilidade
+
+**Prioridade:** 🟡 Should | **Estimativa:** S | **Sprint:** 7
+
+**Tasks:**
+- [ ] T-040.1 — Remover as 10 diretivas `<Compile Remove="Controllers\..." />` obsoletas de `OficinaMotos.API.csproj`
+- [ ] T-040.2 — Remover pacotes NuGet não usados `Serilog.Sinks.Elasticsearch` e `Serilog.Sinks.Seq` de `OficinaMotos.API.csproj`
+- [ ] T-040.3 — Remover pasta legada `oficina-motos-web/src/app/features/mecanicos/` após validar que não há referências restantes
+
+---
+
+# EPIC-09 — Refatoração Arquitetural, Tipagem e Evolução Pós-v1.0 🟡
+
+### US-041 — Eliminar uso de `any` em `core/services/*.ts` do Frontend
+
+**Prioridade:** 🟡 Should | **Estimativa:** M | **Sprint:** 8
+
+**Tasks:**
+- [ ] T-041.1 — Substituir as 114 ocorrências de `any` em `oficina-motos-web/src/app/core/services/*.ts` pelas interfaces de `core/models/`
+- [ ] T-041.2 — Habilitar regra ESLint `@typescript-eslint/no-explicit-any` como erro/warning controlado
+
+---
+
+### US-042 — Isolamento de Bounded Context no Financeiro (DA-002) e `ITokenService` (ADR-003)
+
+**Prioridade:** 🟡 Should | **Estimativa:** L | **Sprint:** 8
+
+**Tasks:**
+- [ ] T-042.1 — Remover navigation properties cross-BC (`OrdemServico`, `Cliente`, `Fornecedor`) de `Financeiro.cs`, mantendo apenas IDs + ACL
+- [ ] T-042.2 — Extrair geração e validação de JWT de `AuthController` para `ITokenService` na camada `Application`
+
+---
+
+### US-043 — RBAC Granular, `HttpOnly` Cookie e Evolução Funcional
+
+**Prioridade:** 🟢 Could | **Estimativa:** L | **Sprint:** 8+
+
+**Tasks:**
+- [ ] T-043.1 — Expandir policies de permissão (`seg_permissoes`) de 16 endpoints para todos os 59 controllers de negócio
+- [ ] T-043.2 — Avaliar migração do token JWT de `localStorage` para `HttpOnly` cookie (DA-005)
+- [ ] T-043.3 — Implementar melhorias funcionais pós-v1.0: exportação Excel, notificações por e-mail/WhatsApp e agenda de OS
+
+---
+
 # Resumo Executivo do Backlog
 
-| Epic | Stories | Must | Should | Could | Esforço Estimado |
-|------|---------|------|--------|-------|-----------------|
-| EPIC-01 — Segurança e RBAC | 7 | 5 | 2 | 0 | ~11 dias |
-| EPIC-02 — Ordens de Serviço | 5 | 5 | 0 | 0 | ~12 dias |
-| EPIC-03 — Cadastros Pendentes | 7 | 1 | 5 | 1 | ~15 dias |
-| EPIC-04 — Financeiro | 5 | 0 | 5 | 0 | ~10 dias |
-| EPIC-05 — Testes e Qualidade | 7 | 0 | 5 | 2 | ~14 dias |
-| EPIC-06 — Dashboard e Avançados | 5 | 0 | 1 | 4 | ~10 dias |
-| **Total** | **36** | **11** | **18** | **7** | **~72 dias** |
-
-### Distribuição de Estimativas
-
-| Tamanho | Qtd Stories |
-|---------|-------------|
-| S (menos ou igual a 1 dia) | 12 |
-| M (2–3 dias) | 19 |
-| L (4–5 dias) | 5 |
+| Epic | Stories | Status |
+|------|---------|--------|
+| EPIC-01 — Segurança e RBAC | 7 (US-001..007) | ✅ Concluído |
+| EPIC-02 — Ordens de Serviço | 5 (US-008..012) | ✅ Concluído |
+| EPIC-03 — Cadastros Pendentes | 7 (US-013..019) | ✅ Concluído |
+| EPIC-04 — Financeiro | 5 (US-020..024) | ✅ Concluído |
+| EPIC-05 — Testes e Qualidade | 7 (US-025..031) | ✅ Concluído *(regressão v2 em US-037)* |
+| EPIC-06 — Dashboard e Avançados | 5 (US-032..036) | ✅ Concluído |
+| EPIC-07 — Evolução v2 (Material, Pessoas/Prestadores, Observabilidade) | 3 | ✅ Concluído |
+| **EPIC-08 — Estabilização Pós-v2, Hardening e CI/CD** | **4 (US-037..040)** | 🟡 **Em andamento (1/4 concluída)** |
+| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | 🟡 **Aberto (Próximo Ciclo)** |
+| **Total** | **46** | **40 Concluídas · 6 Abertas** |

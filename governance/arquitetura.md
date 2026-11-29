@@ -1,6 +1,6 @@
 # Arquitetura — Oficina MotoPro
 
-> **Última atualização:** 2026-07-18
+> **Última atualização:** 2026-11-28 (revisão v2.0 — arquitetura pós-migração Schema v2, Angular Material e Observabilidade)
 > **Fonte:** Análise direta do código — `oficina-motos-api/`, `oficina-motos-web/`, `oficina-motos-docs/`
 
 ---
@@ -10,38 +10,43 @@
 | Camada | Tecnologia | Versão | Arquivo de referência |
 |---|---|---|---|
 | Backend | ASP.NET Core | 8.0.x | `OficinaMotos.API.csproj` |
-| ORM | Entity Framework Core + Pomelo (MySQL) | 8.0.3 | `OficinaMotos.API.csproj` |
-| Banco de dados | MySQL | 8+ | `appsettings.json` |
-| Frontend | Angular | 21.0.0 | `package.json` |
-| UI components | Angular Material (`@angular/material` / `@angular/cdk`) + Shared UI (`<app-datatable>`, `<app-confirm-modal>`) | 21.2.14 | `package.json` |
-| CSS utilitário | TailwindCSS | 3.4.14 | `tailwind.config.js` |
-| Gráficos | Chart.js | 4.5.1 | `package.json` |
-| Máscaras | ngx-mask | 21.0.1 | `package.json` |
-| Reatividade | RxJS | 7.8.0 | `package.json` |
-| Autenticação | JWT Bearer HS256 | — | `Program.cs` |
-| Logs | Serilog | 8.0.3 | `OficinaMotos.API.csproj` |
-| Observabilidade | OpenTelemetry | 1.14.0 | `OficinaMotos.API.csproj` |
-| Mapeamento | AutoMapper | — | `Application/IoC` |
-| Validação | FluentValidation | — | `Application/IoC` |
+| ORM | Entity Framework Core + Pomelo (MySQL) + MySqlConnector | 8.0.22 / 8.0.3 / 3.0.0 | `OficinaMotos.Infrastructure.csproj` |
+| Banco de dados | MySQL (`oficina_db` — schema v2) | 8.0+ | `oficina-motos-docs/database/oficina_db_new_mysql8.sql` |
+| Frontend | Angular (Standalone + Signals + Lazy Routes) | 21.0.0 | `oficina-motos-web/package.json` |
+| UI Components | Angular Material (`@angular/material` / `@angular/cdk`) + Shared UI (`<app-datatable>`, `<app-confirm-modal>`) | 21.2.14 | `oficina-motos-web/package.json` |
+| CSS utilitário | TailwindCSS | 3.4.14 | `oficina-motos-web/tailwind.config.js` |
+| Gráficos / Máscaras | Chart.js · ngx-mask | 4.5.1 · 21.0.1 | `oficina-motos-web/package.json` |
+| Reatividade | RxJS | 7.8.0 | `oficina-motos-web/package.json` |
+| Autenticação | JWT Bearer HS256 + Refresh Token + BCrypt | 8.0.22 / 4.0.3 | `Program.cs` · `AuthController.cs` |
+| Relatórios PDF | QuestPDF | 2026.9.2 | `OficinaMotos.Application.csproj` |
+| Mapeamento / Validação | AutoMapper · FluentValidation | 17.0.0 · 12.1.1 | `OficinaMotos.Application.csproj` |
+| Logs | Serilog + `ActivityEnricher` + OpenTelemetry OTLP | 8.0.3 | `Program.cs` |
+| Observabilidade | OpenTelemetry (Traces, Metrics, Logs, Runtime, EF Core, Prometheus) + Health Checks | 1.16.0 | `OficinaMotos.API.csproj` · `Program.cs` |
+| Testes | Backend: xUnit 2.9 + Moq 4.20 + FluentAssertions 6.12 · Frontend: Vitest 4 + jsdom | — | `OficinaMotos.Tests.csproj` · `package.json` |
 
 ### Estrutura de pastas de alto nível
 
-```
+```text
 c:\Projetos\OficinaMotos\
-├── governance/                        ← documentação de governança
-├── oficina-motos-api/                 ← solução .NET 8
+├── .agents/                           ← regras, agentes e skills locais (ex.: observabilidade-api)
+├── .github/                           ← agentes/prompts Spec-Kit e skills de engenharia
+├── .specify/                          ← scripts e templates Spec-Kit
+├── specs/                             ← 29 especificações técnicas (001 a 029)
+├── governance/                        ← fonte única da verdade de governança
+├── oficina-motos-api/                 ← solução .NET 8 (Clean Architecture)
 │   └── src/
-│       ├── OficinaMotos.API/          ← controllers, middlewares, Program.cs
-│       ├── OficinaMotos.Application/  ← services, DTOs, mappings, validators
-│       ├── OficinaMotos.Domain/       ← entities, interfaces
-│       └── OficinaMotos.Infrastructure/ ← repositories, EF Context, IoC
-├── oficina-motos-docs/                ← documentação técnica e SQL scripts
+│       ├── OficinaMotos.API/          ← 59 controllers, middlewares, observabilidade, Program.cs
+│       ├── OficinaMotos.Application/  ← 60 services, DTOs, mappings, validators, QuestPDF, métricas
+│       ├── OficinaMotos.Domain/       ← 60 entidades (11 arquivos), enums, BaseEntity, interfaces
+│       ├── OficinaMotos.Infrastructure/ ← 60 repositórios, OficinaContext, configurações, IoC
+│       └── OficinaMotos.Tests/        ← 15 suítes xUnit (em adequação para entidades v2)
+├── oficina-motos-docs/                ← schema MySQL v2, observabilidade, scripts e docs
 └── oficina-motos-web/                 ← SPA Angular 21
     └── src/app/
-        ├── core/                      ← auth, interceptors, services globais
-        ├── features/                  ← módulos de negócio por BC
+        ├── core/                      ← auth, guards, interceptors, models, services globais
+        ├── features/                  ← 11 módulos de negócio (lazy-loaded)
         ├── layout/                    ← header, sidebar, footer, main-layout
-        └── shared/                    ← UI reutilizável, validators, services
+        └── shared/                    ← UI reutilizável (datatable, confirm-modal, toast, file-upload), validators
 ```
 
 ---
@@ -51,7 +56,7 @@ c:\Projetos\OficinaMotos\
 ```mermaid
 flowchart TD
     Cliente(["Usuário Externo\nCliente PF/PJ"])
-    Mecanico(["Mecânico\nusuário interno"])
+    Prestador(["Prestador / Mecânico\nusuário interno"])
     Recepcionista(["Recepcionista\nusuário interno"])
     Admin(["Administrador\nusuário interno"])
     FinanceiroU(["Financeiro\nusuário interno"])
@@ -63,17 +68,19 @@ flowchart TD
     end
 
     ViaCEP["ViaCEP\nAPI pública — CEPs"]
+    Monitoring["Stack Monitoring Docker\nOTel Collector · Prometheus\nTempo · Loki · Grafana"]
     Gateway["Gateway de Pagamento\nfuturo"]
     SEFAZ["SEFAZ / NF-e\nfuturo"]
 
     Cliente -->|"consulta OS, histórico"| FE
-    Mecanico -->|"registra serviços"| FE
+    Prestador -->|"registra serviços"| FE
     Recepcionista -->|"abre OS, cadastra"| FE
-    Admin -->|"gerencia sistema"| FE
+    Admin -->|"gerencia sistema e RBAC"| FE
     FinanceiroU -->|"lançamentos, contas"| FE
 
     FE -->|"REST /api/v1/ · JWT Bearer"| API
     API -->|"Entity Framework Core"| DB
+    API -->|"OTLP gRPC :4317 · /metrics"| Monitoring
     FE -->|"busca automática de CEP"| ViaCEP
 
     API -.->|"futuro"| Gateway
@@ -87,438 +94,128 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph Browser["Navegador Web"]
-        FE["Angular 21 SPA\nStandalone Components + Signals\nPrimeNG 21 · TailwindCSS 3\nChart.js 4 · ngx-mask 21 · RxJS 7.8\nlocalhost:4200"]
+        FE["Angular 21 SPA\nStandalone + Signals + Lazy Routes\nAngular Material 21 · TailwindCSS 3\nChart.js 4 · ngx-mask 21 · RxJS 7.8\nlocalhost:4200"]
     end
 
     subgraph APIServer["Servidor .NET 8"]
-        API["ASP.NET Core 8 API\n62 Controllers · GlobalExceptionHandler\nJWT Bearer · Swagger/OpenAPI\nSerilog · OpenTelemetry\nlocalhost:5099 / 7047"]
+        API["ASP.NET Core 8 API\n59 Controllers · FallbackPolicy JWT\nGlobalExceptionHandler · QuestPDF\nSerilog · OpenTelemetry 1.16 · HealthChecks\nlocalhost:5287 / 7047"]
     end
 
-    subgraph DBServer["Servidor MySQL"]
-        DB[("MySQL 8\noficina_db\n63 entidades mapeadas\nprefixos: cad_ est_ fin_\nmec_ os_ seg_ vei_")]
+    subgraph DBServer["Servidor MySQL 8"]
+        DB[("MySQL 8\noficina_db\n60 tabelas / 60 entidades\nModelo unificado Pessoas + Prestadores")]
     end
 
-    FE -->|"HTTP REST\nAuthorization: Bearer JWT\nCORS: localhost:4200"| API
+    subgraph ObsStack["Observabilidade (Docker monitoring)"]
+        OTEL["OTel Collector :4317\nPrometheus · Tempo · Loki · Grafana :3000"]
+    end
+
+    FE -->|"HTTP REST /api/v1/\nAuthorization: Bearer JWT\nProxy: localhost:5287"| API
     API -->|"Pomelo EF Core\nMySQL protocol"| DB
+    API -->|"OTLP Logs/Traces/Metrics\n+ GET /metrics"| OTEL
 ```
 
 ---
 
-## 4. Bounded Contexts e Context Map
+## 4. Bounded Contexts e Context Map (Schema v2)
 
-O sistema possui **8 bounded contexts** agrupados sob um único monólito modular.
+O sistema evoluiu para um modelo modular com **Pessoas** e **Prestadores** unificados sob um único monólito modular (`OficinaContext`):
 
 ```mermaid
 flowchart LR
-    Cadastro["Cadastro\nCliente · ClientePf · ClientePj\nVeiculo · VeiculoMarca\nMecanico · Fornecedor\nLGPD"]
+    Pessoas["Pessoas (Core Compartilhado)\nPessoa · PF/PJ · Documentos\nEndereços · Contatos · Anexos"]
 
-    OS["Ordem de Servico\nOrdemServico · OS_Item\nOS_Checklist · OS_Historico\nOS_Avaliacao · OS_Pagamento"]
+    Cadastro["Cadastros\nCliente · Fornecedor\nPrestador (absorve Mecânico)\nVeiculo · Marca · Modelo"]
 
-    Estoque["Estoque\nEstoquePeca · EstoqueCategoria\nEstoqueMovimentacao\nEstoqueFabricante"]
+    OS["Ordem de Serviço\nOrdemServico · OS_Item\nOS_Checklist · OS_Historico\nOS_Avaliacao · OS_Pagamento\nPDF (QuestPDF)"]
 
-    Financeiro["Financeiro\nFinanceiroPagamento\nContaPagar · ContaReceber\nLancamento · Historico"]
+    Estoque["Estoque\nEstoquePeca · Categoria\nFabricante · Localizacao\nMovimentacao · Fornecedor"]
 
-    Seguranca["Seguranca\nSegUsuario · SegPerfil\nSegPermissao · SegAuditLog"]
+    Financeiro["Financeiro\nContaPagar · ContaReceber\nPagamento · Lancamento\nMetodoPagamento"]
 
-    Dashboard["Dashboard\nKPIs cross-BC\nleitura apenas"]
+    Seguranca["Segurança & Auth\nSegUsuario · SegPerfil\nSegPermissao · SegModulo\nSegAuditLog · RefreshToken"]
 
-    Cadastro -->|"Conformist — OS usa IDs de Cliente/Mecânico"| OS
-    Estoque -->|"ACL — OS consome catálogo de peças"| OS
-    OS -->|"VIOLACAO: FK direta (deve ser evento)"| Financeiro
-    Seguranca -.->|"transversal"| OS
+    Dashboard["Dashboard\nKPIs cross-BC\nAlertas de Estoque"]
+
+    Pessoas -->|"base cadastral"| Cadastro
+    Cadastro -->|"Conformist — IDs de Cliente, Veículo, Prestador"| OS
+    Estoque -->|"consumo de peças na OS"| OS
+    OS -->|"DA-002: FK direta (planejar ACL)"| Financeiro
+    Seguranca -.->|"transversal (FallbackPolicy + RBAC)"| OS
     Seguranca -.->|"transversal"| Cadastro
     Seguranca -.->|"transversal"| Financeiro
 ```
 
-### Distribuição das entidades por Bounded Context
+### Distribuição de Controllers por Módulo (59 ativos)
 
-| BC | Prefixo tabela | Total entidades |
-|---|---|:---:|
-| Clientes | `cad_clientes*` | 11 |
-| Estoque | `est_` | 8 |
-| Financeiro | `fin_` | 7 |
-| Fornecedores | `cad_fornecedores*` | 10 |
-| Mecânicos | `cad_mecanicos*` | 9 |
-| Ordem de Serviço | `os_` | 8 |
-| Veículos | `cad_veiculos*` | 3 |
-| Segurança | `seg_` | 7 |
-| **Total** | | **63** |
-
-> Todos os 63 DbSets residem no único `OficinaContext` em `Infrastructure/Context/OficinaContext.cs`.
+| Módulo / Pasta | Controllers API | Proteção | Observação |
+|---|:---:|:---:|---|
+| Auth | 1 | `[AllowAnonymous]` em `login`/`refresh`; autenticado em `logout` | JWT + Refresh Token + Logout |
+| Pessoas | 7 | `FallbackPolicy` ✅ | Novo módulo unificado v2 |
+| Clientes | 5 | `FallbackPolicy` + RBAC ✅ | Usa `Pessoas` para endereços/contatos/docs |
+| Veículos | 3 | `FallbackPolicy` ✅ | Inclui `proximo_km_revisao` |
+| Prestadores | 6 | `FallbackPolicy` ✅ | Novo módulo v2 (substitui subentidades de Mecânicos) |
+| Mecânicos | 1 | `FallbackPolicy` ✅ | Mantido para compatibilidade; frontend redireciona para `/prestadores` |
+| Fornecedores | 7 | `FallbackPolicy` ✅ | Integrado a `Pessoas` |
+| Ordens de Serviço | 8 | `FallbackPolicy` + RBAC ✅ | Inclui `VeiculoId`, `OrdemServicoStatus` e `/pdf` |
+| Estoque | 8 | `FallbackPolicy` ✅ | Peças, movimentações e estoque mínimo |
+| Financeiro | 7 | `FallbackPolicy` + RBAC ✅ | Contas a pagar/receber, baixas e lançamentos |
+| Segurança | 5 | `[Authorize]` + RBAC ✅ | Usuários, perfis, permissões, módulos e audit log |
+| Dashboard | 1 | `FallbackPolicy` ✅ | `GET /api/v1/Dashboard/kpis` |
+| **Total** | **59** | **100% protegidos via `FallbackPolicy`** | 16 endpoints com `[Authorize(Roles = "...")]` |
 
 ---
 
 ## 5. Clean Architecture — Fluxo entre Camadas
 
-```mermaid
-flowchart TB
-    subgraph API_Layer["OficinaMotos.API — camada externa"]
-        C["Controllers /Controllers/{BC}/"]
-        M["GlobalExceptionHandler /Middlewares/"]
-        P["Program.cs — DI · JWT · CORS · Swagger · Serilog · OTel"]
-    end
-
-    subgraph App_Layer["OficinaMotos.Application"]
-        SVC["Services /Services/{BC}/"]
-        DTO["DTOs /DTOs/Requests|Responses/"]
-        MAP["AutoMapper — DomainToDTOMappingProfile"]
-        VAL["FluentValidation /Validators/{BC}/"]
-        ISVC["Interfaces /Interfaces/{BC}/I{Name}Service"]
-    end
-
-    subgraph Domain_Layer["OficinaMotos.Domain — núcleo"]
-        ENT["Entities /Entities/{BC}.cs"]
-        IREPO["IRepository e I{Name}Repository"]
-        BASE["BaseEntity — Id · CreatedAt · UpdatedAt"]
-    end
-
-    subgraph Infra_Layer["OficinaMotos.Infrastructure"]
-        REPO["Repository e {Name}Repository"]
-        CTX["OficinaContext — 63 DbSets"]
-        CFG["EntitiesConfiguration — ApplyConfigurationsFromAssembly"]
-        IOC["IoC/DependencyInjection — AddInfrastructure()"]
-    end
-
-    DB[("MySQL — oficina_db")]
-
-    C -->|"injeta via DI"| ISVC
-    ISVC -.->|"implementado por"| SVC
-    SVC --> MAP
-    SVC --> VAL
-    SVC -->|"chama"| IREPO
-    IREPO -.->|"implementado por"| REPO
-    REPO --> CTX
-    CFG --> CTX
-    CTX -->|"EF Core + Pomelo"| DB
-    ENT --> BASE
-
-    App_Layer -->|"depende de interfaces"| Domain_Layer
-    Infra_Layer -->|"implementa interfaces"| Domain_Layer
-    API_Layer -->|"depende de"| App_Layer
-```
-
 **Regra de dependência:** `API → Application → Domain ← Infrastructure`
 
-### Convenção de IoC
-
-| Tipo | Vida útil |
-|---|---|
-| `IRepository<T>` / repositórios específicos | Scoped |
-| `I{Nome}Service` / services | Scoped |
-| `AutoMapper` (perfil único) | Singleton |
-| `OficinaContext` | Scoped |
+- **Domain:** 60 entidades (11 arquivos), `BaseEntity` (`Id`, `CreatedAt`, `UpdatedAt`, `DeletedAt` + `Delete()`), enums (`OrdemServicoStatus`), interfaces de repositório (`IRepository<T>` + especializadas).
+- **Application:** 60 services, DTOs de request/response, AutoMapper 17, FluentValidation 12, `PdfService` (QuestPDF), `OficinaMetrics` (`Meter` `OficinaMotos.Business`).
+- **Infrastructure:** `OficinaContext` (60 `DbSet<T>` + `HasQueryFilter` global de soft delete), 60 repositórios, configurações Fluent API, IoC (`AddInfrastructure`).
+- **API:** 59 controllers, `GlobalExceptionHandler`, `ActivityEnricher`, `Program.cs` (JWT, `FallbackPolicy`, CORS, Swagger, Serilog, OpenTelemetry, Health Checks).
 
 ---
 
-## 6. Estrutura da API — Controllers por Bounded Context
+## 6. Estrutura do Frontend — Angular 21
 
-**Padrão de rota:** `api/v1/{ControllerName}`
+### `core/`
+- `auth/`: `auth.service.ts` (Signals + refresh), `auth.guard.ts`, `role.guard.ts`, `ordens-permission.guard.ts`, `auth.interceptor.ts`, `rbac-access.helper.ts`.
+- `interceptors/`: `error-interceptor.ts` (tratamento global + fluxo de erro 401/403/500).
+- `services/`: `api-paths.ts`, `api-client.service.ts` e 10 services de domínio (`clientes`, `dashboard`, `estoque`, `financeiro`, `fornecedores`, `mecanicos`, `ordens`, `prestadores`, `seguranca`, `veiculos`).
 
-| BC | Total Controllers | `[Authorize]` |
-|---|:---:|:---:|
-| Auth | 1 | — (login público) |
-| Clientes | 11 | ❌ |
-| Veículos | 3 | ❌ |
-| Mecânicos | 9 | ❌ |
-| Fornecedores | 10 | ❌ |
-| Ordens de Serviço | 8 | ❌ |
-| Estoque | 8 | ❌ |
-| Financeiro | 7 | ❌ |
-| Segurança | 5 | ✅ |
-| **Total** | **62** | **5 protegidos / 57 abertos** |
+### `features/` (todas com `loadComponent` lazy-loaded em `app.routes.ts`)
+- `auth/`, `dashboard/`, `clientes/`, `motos/`, `prestadores/` (com redirect de `/mecanicos`), `fornecedores/`, `ordens-servico/`, `estoque/`, `financeiro/`, `seguranca/`.
+
+### `shared/`
+- UI reutilizável: `datatable` (`<app-datatable>`), `confirm-modal` (`<app-confirm-modal>`), `toast`, `loading-spinner`, `file-upload`, `placeholder-page`, `simple-primitives`.
+- Serviços e utilitários: `cep`, `validators` (CPF, CNPJ, placa Mercosul, e-mail, telefone, CEP), `constants/masks.ts`.
 
 ---
 
-## 7. Estrutura do Frontend — Angular 21
+## 7. Observabilidade (3 Pilares + Health Checks)
 
-### `core/` — Infraestrutura global
-
-| Arquivo | Responsabilidade |
-|---|---|
-| `auth/auth.service.ts` | Estado via `signal<CurrentUser \| null>`; login/logout; token em `localStorage` |
-| `auth/auth.guard.ts` | `CanActivateFn` — redireciona para `/login` se não autenticado |
-| `auth/auth.interceptor.ts` | Injeta `Authorization: Bearer {token}`; controla loading global |
-| `interceptors/error-interceptor.ts` | Trata erros HTTP (401 → logout, 403/500 → toast) |
-| `services/api-paths.ts` | Mapa centralizado de todos os endpoints |
-| `services/api-client.service.ts` | Cliente HTTP base |
-| `services/{bc}.service.ts` | Services tipados por BC |
-| `models/` | Interfaces de domínio compartilhadas |
-
-### `features/` — Módulos de negócio
-
-| Feature | Rota Angular | Status atual |
-|---|---|---|
-| `auth/` | `/login` | Implementado |
-| `dashboard/` | `/dashboard` | Parcial — dados mockados |
-| `clientes/` | `/clientes` | Parcial — 4 páginas |
-| `motos/` | `/motos` | Parcial — lista + detalhe |
-| `estoque/` | `/estoque` | Lista apenas |
-| `fornecedores/` | `/fornecedores` | Lista + detalhe |
-| `mecanicos/` | `/mecanicos` | Lista (detalhe sem rota) |
-| `ordens-servico/` | `/ordens` | Componente de detalhe age como lista |
-| `financeiro/` | `/financeiro` | Dashboard básico com mocks |
-
-### `shared/` — Componentes e serviços reutilizáveis
-
-| Caminho | O que fornece |
-|---|---|
-| `shared/services/toast.ts` | Notificações globais (PrimeNG Toast) |
-| `shared/services/loading.ts` | Loading overlay global |
-| `shared/services/confirmation.ts` | Dialog de confirmação |
-| `shared/services/cep.ts` | Integração ViaCEP |
-| `shared/ui/data-table/` | Tabela genérica com paginação, ordenação, filtros |
-| `shared/ui/file-upload/` | Upload de arquivos |
-| `shared/validators/` | Validators: CPF, CNPJ, e-mail, telefone, CEP |
-| `shared/constants/masks.ts` | Máscaras ngx-mask (CPF, CNPJ, telefone, CEP, placa, RENAVAM) |
+- **Logs:** Serilog (Console) enriquecido com `ActivityEnricher` (`TraceId`/`SpanId`) + `UseSerilogRequestLogging` + exportação OTLP (`builder.Logging.AddOpenTelemetry` com `writeToProviders: true`) → **Loki**.
+- **Traces:** OpenTelemetry (`AspNetCore`, `HttpClient`, `EntityFrameworkCore`) via OTLP (`http://localhost:4317`) → **Tempo**.
+- **Métricas:** OpenTelemetry (`AspNetCore`, `HttpClient`, `Runtime` CLR/GC e `OficinaMotos.Business`) exportadas via OTLP e scraping Prometheus em `/metrics` → **Prometheus**.
+- **Health Checks:** `/health` (geral), `/health/live` (`self`) e `/health/ready` (`mysql-db` via `OficinaContext`) em JSON estruturado.
 
 ---
 
-## 8. Fluxo de Autenticação JWT
+## 8. Débitos Arquiteturais Ativos
 
-```mermaid
-sequenceDiagram
-    actor U as Usuário
-    participant FE as Angular (AuthService)
-    participant GD as authGuard
-    participant INT as authInterceptor
-    participant API as AuthController (.NET 8)
-    participant SVC as AuthService (Application)
-    participant DB as MySQL (seg_usuarios)
-
-    U->>FE: Acessa rota protegida
-    FE->>GD: canActivate()
-    GD-->>FE: isAuthenticated()=false → redireciona /login
-
-    U->>FE: Submete {email, password}
-    FE->>API: POST /api/v1/Auth/login
-    API->>SVC: LoginAsync(request, ip, userAgent)
-    SVC->>DB: GetByEmailOrLoginAsync(email)
-    DB-->>SVC: SegUsuario
-
-    alt Usuário inexistente ou bloqueado
-        SVC->>DB: INSERT seg_audit_log (LOGIN_FAIL)
-        SVC-->>API: null
-        API-->>FE: 401 Unauthorized
-    else Credenciais válidas
-        SVC->>DB: atualiza Ultimo_Login
-        SVC->>DB: INSERT seg_audit_log (LOGIN)
-        SVC-->>API: LoginDataResult
-        API->>API: Gera JWT HS256 8h
-        API-->>FE: 200 {token, name, role, expiresAt}
-    end
-
-    FE->>FE: localStorage.setItem(oficina_token, token)
-    FE->>FE: _currentUser.set(user) Signal
-
-    U->>FE: Requisição a rota protegida
-    FE->>GD: canActivate() → true
-    INT->>API: GET /api/v1/... Authorization: Bearer JWT
-    API-->>FE: 200 dados
-```
-
-**Parâmetros do token JWT:**
-
-| Parâmetro | Valor |
-|---|---|
-| Algoritmo | HS256 |
-| Expiração | 8 horas |
-| Claims | `sub` · `email` · `unique_name` · `name` · `jti` · `role[]` · `permissao[]` |
+| ID | Severidade | Débito | Status Atual |
+|---|---|---|---|
+| DA-001 | — | Controllers sem `[Authorize]` | ✅ **Resolvido** (`FallbackPolicy` global em `Program.cs`) |
+| DA-002 | 🟡 Médio | `Financeiro.cs` referencia `OrdemServico`, `Cliente` e `Fornecedor` diretamente | **Aberto** — planejar ACL / eventos de domínio |
+| DA-003 | 🔴 Alto | `Jwt:Key` e senha de BD de dev ainda versionados em `appsettings.json` | **Parcial** — fail-fast implementado, mas `appsettings.json` ainda contém chave |
+| DA-004 | 🟡 Médio | JWT sem `ValidateIssuer`/`ValidateAudience` e `RequireHttpsMetadata = false` | **Aberto** — parametrizar por ambiente |
+| DA-005 | 🟡 Médio | Token JWT armazenado em `localStorage` | **Aberto** — migrar para `HttpOnly` cookie |
+| DA-006 | — | Rotas Angular sem lazy loading | ✅ **Resolvido** (`loadComponent` em todas as rotas) |
+| DA-007 | 🟢 Baixo | CORS hardcoded para `http://localhost:4200` em `Program.cs` | **Aberto** — ler `Cors:AllowedOrigins[]` de `appsettings.json` |
+| DA-008 | 🔴 Crítico | `OficinaMotos.Tests` quebrado após migração de entidades v2 | **Novo (Aberto)** — atualizar mocks/DTOs nos testes |
+| DA-009 | 🟡 Alto | Ausência de pipeline CI/CD e containerização de deploy | **Novo (Aberto)** — criar GitHub Actions + Dockerfiles |
+| DA-010 | 🟢 Baixo | Limpeza de legado (`features/mecanicos/`, `<Compile Remove>` mortos e pacotes Seq/Elasticsearch não usados) | **Novo (Aberto)** |
 
 ---
 
-## 9. Modelo de Segurança RBAC
-
-### Hierarquia de Perfis
-
-| Nível | Perfil | Descrição |
-|---|---|---|
-| 1 | Administrador | 46 permissões — acesso total |
-| 2 | Gerente | Quase total — exceto criar/editar usuários |
-| 3 | Recepcionista | Dashboard · Clientes CRUD · OS criar/editar · Veículos |
-| 4 | Financeiro | Dashboard · OS ver · Financeiro completo · Relatórios |
-| 5 | Mecânico | Dashboard · Veículos/Clientes ver · OS ver/editar/aprovar · Estoque ver/editar |
-| 6 | Consulta | Somente visualizar — sem Segurança e Configurações |
-
-### Cadeia das tabelas de segurança
-
-```
-seg_modulos (11 módulos)
-    └── seg_permissoes (46 permissões = módulo × ação)
-            └── seg_perfis_permissoes (128 vínculos)
-                    └── seg_perfis (6 perfis)
-                            └── seg_usuarios_perfis (N:N)
-                                    └── seg_usuarios (bcrypt custo 12)
-                                            └── seg_audit_log (INSERT-ONLY)
-```
-
----
-
-## 10. Decisões de Arquitetura (ADRs)
-
-### ADR-001 — Clean Architecture com 4 projetos separados
-
-**Status:** Implementado
-**Decisão:** Separar em 4 projetos respeitando `API → Application → Domain ← Infrastructure`.
-**Benefícios:** Isolamento de frameworks; testabilidade sem dependência de ASP.NET ou EF Core.
-**Custo:** Boilerplate — cada entidade exige ~3-4 arquivos (interface repo + implementação + registro IoC + service).
-
----
-
-### ADR-002 — Único DbContext para todos os Bounded Contexts
-
-**Status:** Implementado (débito arquitetural reconhecido — DA-002)
-**Decisão:** Um único `OficinaContext` com 63 `DbSet<T>`.
-**Benefícios:** Simplicidade — um schema, migrações centralizadas, joins SQL cross-BC.
-**Custo:** Viola o isolamento de BCs. Impede deploy independente por contexto.
-
----
-
-### ADR-003 — JWT gerado no Controller
-
-**Status:** Implementado
-**Decisão:** `AuthService` valida credenciais; serialização do JWT ocorre no `AuthController`.
-**Custo:** Controller contém lógica não trivial. Candidato a extração em `ITokenService`.
-
----
-
-### ADR-004 — Repositório Genérico + Repositórios Especializados
-
-**Status:** Implementado
-**Decisão:** `IRepository<T>` fornece CRUD básico; repositórios especializados adicionam queries específicas.
-**Custo:** `GetAllAsync()` sem filtros pode retornar tabelas inteiras em produção.
-
----
-
-### ADR-005 — Angular Signals para estado de autenticação
-
-**Status:** Implementado
-**Decisão:** `AuthService` usa `signal<CurrentUser | null>` + `computed(() => isAuthenticated)`.
-**Benefícios:** Reatividade sem subscriptions. Compatível com OnPush.
-
----
-
-### ADR-006 — `api-paths.ts` como registro centralizado de endpoints
-
-**Status:** Implementado e respeitado
-**Benefícios:** Mudança de URL propagada em um único arquivo; auditoria simples.
-
----
-
-### ADR-007 — Observabilidade desde o desenvolvimento
-
-**Status:** Implementado
-**Stack:** Serilog (Console · Seq · Elasticsearch) + OpenTelemetry (Prometheus · OTLP/Jaeger)
-**Instrumentações:** EF Core queries monitoradas via `AddEntityFrameworkCoreInstrumentation()`
-
----
-
-## 11. Débitos Arquiteturais
-
-### DA-001 — CRÍTICO: 57 controllers sem `[Authorize]`
-
-**Tipo:** OWASP A01: Broken Access Control
-**Impacto:** Qualquer pessoa com acesso à rede pode ler, criar, editar e excluir dados sem autenticação.
-
-**Evidência:**
-```csharp
-// ClientesController.cs linha 11
-// [Authorize] // Descomente para exigir Login (JWT) em todos os métodos
-```
-
-**Correção recomendada — 1 bloco no `Program.cs`:**
-```csharp
-builder.Services.AddAuthorization(options => {
-    options.FallbackPolicy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build();
-});
-```
-Mais `[AllowAnonymous]` no `AuthController.Login`.
-
----
-
-### DA-002 — MÉDIO: `FinanceiroPagamento` viola isolamento de BC
-
-**Tipo:** Violação de DDD / acoplamento entre BCs
-**Evidência:**
-```csharp
-public class FinanceiroPagamento : BaseEntity {
-    public OrdemServico? OrdemServico { get; set; }  // FK para BC OrdemServico
-    public Cliente? Cliente { get; set; }            // FK para BC Cadastro
-    public Fornecedor? Fornecedor { get; set; }      // FK para BC Cadastro
-}
-```
-**Correção:** Introduzir ACL — substituir navegações por IDs externos e resolver via evento de domínio.
-
----
-
-### DA-003 — MÉDIO: Chave JWT em `appsettings.json`
-
-**Tipo:** OWASP A02: Cryptographic Failures
-**Evidência:** `"Jwt": { "Key": "chave_super_secreta_oficina_motos_2026_troque_em_producao" }`
-**Correção:** `dotnet user-secrets` (dev) ou Azure Key Vault / AWS Secrets Manager (produção).
-
----
-
-### DA-004 — MÉDIO: JWT sem validação de Issuer/Audience
-
-**Evidência:** `ValidateIssuer = false · ValidateAudience = false · RequireHttpsMetadata = false`
-**Correção:** Configurar `ValidIssuer` e `ValidAudience`; `RequireHttpsMetadata = true` fora de dev.
-
----
-
-### DA-005 — MÉDIO: Token JWT em `localStorage`
-
-**Tipo:** OWASP A03 — XSS pode roubar o token
-**Correção:** Migrar para `HttpOnly` cookies — backend retorna `Set-Cookie`; Angular usa `withCredentials: true`.
-
----
-
-### DA-006 — BAIXO: Rotas Angular sem lazy loading
-
-**Impacto:** Bundle inicial aumentado.
-**Correção:** `loadComponent: () => import('./features/clientes/...').then(m => m.ClienteLista)`
-
----
-
-### DA-007 — BAIXO: CORS hardcoded para `localhost:4200`
-
-**Evidência:** `policy.WithOrigins("http://localhost:4200")` em `Program.cs`
-**Correção:** Ler origens de `appsettings.json → Cors:AllowedOrigins[]`.
-
----
-
-## 12. Padrões de Nomenclatura
-
-### Backend (.NET 8)
-
-| Artefato | Padrão | Exemplo |
-|---|---|---|
-| Entidades de domínio | PascalCase prefixado pelo BC | `Cliente`, `EstoquePeca`, `FinanceiroPagamento` |
-| Entidades de segurança | `Seg` + nome | `SegUsuario`, `SegPerfil` |
-| Interfaces de repositório | `I{Nome}Repository` | `IClienteRepository` |
-| Implementações de repositório | `{Nome}Repository` | `ClienteRepository` |
-| Interfaces de service | `I{Nome}Service` | `IClienteService` |
-| Implementações de service | `{Nome}Service` | `ClienteService` |
-| Controllers | `{Entidades}Controller` plural | `ClientesController` |
-| DTOs de entrada | `{Acao}{Nome}DTO` | `CreateClienteDTO` |
-| DTOs de saída | `{Nome}ResponseDTO` | `ClienteResponseDTO` |
-| Rota base | `/api/v1/{ControllerName}` | `/api/v1/Clientes` |
-| Tabelas do banco | `{prefixo}_{nome}` snake_case | `cad_clientes`, `seg_usuarios` |
-| `BaseEntity` | `long Id · DateTime CreatedAt · DateTime? UpdatedAt` | — |
-
-### Frontend (Angular 21)
-
-| Artefato | Padrão | Exemplo |
-|---|---|---|
-| Componentes | PascalCase standalone | `ClienteLista`, `OsDetalhe` |
-| Services | `kebab-case.service.ts` | `auth.service.ts` → `AuthService` |
-| Guards | `{nome}.guard.ts` · export `camelCase: CanActivateFn` | `authGuard` |
-| Interceptors | `{nome}.interceptor.ts` · export `camelCase: HttpInterceptorFn` | `authInterceptor` |
-| Rotas de feature | `kebab-case` | `/clientes`, `/ordens-servico` |
-| Signals privados | `_camelCase` | `_currentUser = signal<CurrentUser \| null>(...)` |
-| Endpoints centralizados | `apiPaths.{bc}.{operacao}` | `apiPaths.clientes.base` |
-
----
-
-*Documento gerado pela análise do código-fonte em 2026-07-18.*
+*Documento atualizado pela análise direta do código-fonte em 2026-11-28.*
