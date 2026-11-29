@@ -46,56 +46,57 @@ namespace OficinaMotos.Tests.Integration
             {
                 var db = scope.ServiceProvider.GetRequiredService<OficinaContext>();
 
+                var pessoaCliente = new Pessoa
+                {
+                    Codigo = 9901,
+                    TipoPessoa = "PF",
+                    Nome = "Cliente Dashboard Teste",
+                    NomeExibicao = "Cliente Dashboard Teste",
+                    Documento = "12345678901"
+                };
+                db.Pessoas.Add(pessoaCliente);
+                await db.SaveChangesAsync();
+
                 var cliente = new Cliente
                 {
                     Codigo = 9901,
-                    Tipo = ClienteTipo.PessoaFisica,
-                    Nome = "Cliente Dashboard Teste",
-                    NomeExibicao = "Cliente Dashboard Teste",
-                    Documento = "12345678901",
-                    Email = "dashboard.cliente@oficinamotos.com",
-                    Telefone = "11999990000",
+                    PessoaId = pessoaCliente.Id,
+                    Status = ClienteStatus.Ativo,
                     OrigemId = 1
-                };
-                var mecanico = new Mecanico
-                {
-                    Codigo = "MEC-DASH-01",
-                    Nome = "Mecânico Dashboard",
-                    DocumentoPrincipal = "12345678901",
-                    Status = "Ativo"
                 };
                 var veiculo = new Veiculo
                 {
                     Cliente = cliente,
                     Placa = "DSH1A23",
-                    AnoFab = 2024,
-                    AnoMod = 2024,
-                    Km = "5000"
+                    AnoFabricacao = 2024,
+                    AnoModelo = 2024,
+                    Quilometragem = 5000
                 };
 
                 db.Clientes.Add(cliente);
-                db.Mecanicos.Add(mecanico);
                 db.Veiculos.Add(veiculo);
 
                 db.EstoquePecas.AddRange(
                     new EstoquePeca
                     {
                         Codigo = "CRIT-001",
+                        Nome = "Corrente de Transmissão",
                         Descricao = "Corrente de Transmissão",
-                        Quantidade = 1,
+                        QuantidadeEstoque = 1,
                         EstoqueMinimo = 4,
                         EstoqueMaximo = 20,
-                        PrecoUnitario = 220m,
+                        PrecoVenda = 220m,
                         Unidade = "UN"
                     },
                     new EstoquePeca
                     {
                         Codigo = "OK-002",
+                        Nome = "Vela de Ignição",
                         Descricao = "Vela de Ignição",
-                        Quantidade = 10,
+                        QuantidadeEstoque = 10,
                         EstoqueMinimo = 3,
                         EstoqueMaximo = 30,
-                        PrecoUnitario = 45m,
+                        PrecoVenda = 45m,
                         Unidade = "UN"
                     });
 
@@ -103,7 +104,6 @@ namespace OficinaMotos.Tests.Integration
                     new OrdemServico
                     {
                         Cliente = cliente,
-                        Mecanico = mecanico,
                         Veiculo = veiculo,
                         DescricaoProblema = "Troca de relação",
                         Status = OrdemServicoEnum.Aberta,
@@ -112,7 +112,6 @@ namespace OficinaMotos.Tests.Integration
                     new OrdemServico
                     {
                         Cliente = cliente,
-                        Mecanico = mecanico,
                         Veiculo = veiculo,
                         DescricaoProblema = "Revisão completa",
                         Status = OrdemServicoEnum.Concluida,

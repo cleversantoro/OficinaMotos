@@ -70,14 +70,19 @@ namespace OficinaMotos.Tests.Domain
         }
 
         [Fact]
-        public async Task Repository_DeleteAsync_ShouldRejectEntitiesWithoutDeletedAtColumn()
+        public async Task Repository_DeleteAsync_ShouldSoftDeleteAllBaseEntities()
         {
             await using var context = TestDbContextFactory.Create();
             var repository = new Repository<ClienteOrigem>(context);
             var entity = await repository.AddAsync(new ClienteOrigem { Nome = "Web" });
 
-            await Assert.ThrowsAsync<NotSupportedException>(() => repository.DeleteAsync(entity.Id));
-            Assert.NotNull(await repository.GetByIdAsync(entity.Id));
+            await repository.DeleteAsync(entity.Id);
+
+            Assert.Null(await repository.GetByIdAsync(entity.Id));
+            var retained = await context.Set<ClienteOrigem>()
+                .IgnoreQueryFilters()
+                .SingleAsync(x => x.Id == entity.Id);
+            Assert.NotNull(retained.DeletedAt);
         }
 
         [Fact]
@@ -104,7 +109,7 @@ namespace OficinaMotos.Tests.Domain
         }
 
         [Fact]
-        public void DbContext_ShouldMapBaseTimestampsAndFilterOnlySoftDeleteTables()
+        public void DbContext_ShouldMapBaseTimestampsAndFilterAllBaseEntityTables()
         {
             using var context = TestDbContextFactory.Create();
 
@@ -114,30 +119,26 @@ namespace OficinaMotos.Tests.Domain
                 Assert.Null(entityType.FindProperty("IsDeleted"));
 
                 var createdAt = entityType.FindProperty(nameof(BaseEntity.CreatedAt));
-                if (createdAt != null)
-                {
-                    Assert.Equal("created_at", createdAt.GetColumnName());
-                }
+                Assert.NotNull(createdAt);
+                Assert.Equal("created_at", createdAt!.GetColumnName());
 
                 var updatedAt = entityType.FindProperty(nameof(BaseEntity.UpdatedAt));
-                if (updatedAt != null)
-                {
-                    Assert.Equal("updated_at", updatedAt.GetColumnName());
-                }
+                Assert.NotNull(updatedAt);
+                Assert.Equal("updated_at", updatedAt!.GetColumnName());
 
                 var deletedAt = entityType.FindProperty(nameof(BaseEntity.DeletedAt));
-                Assert.Equal(deletedAt != null, entityType.GetQueryFilter() != null);
-                if (deletedAt != null)
-                {
-                    Assert.Equal("deleted_at", deletedAt.GetColumnName());
-                }
+                Assert.NotNull(deletedAt);
+                Assert.Equal("deleted_at", deletedAt!.GetColumnName());
+                Assert.NotNull(entityType.GetQueryFilter());
             }
 
             var softDeleteTypes = new[]
             {
                 typeof(Cliente),
+                typeof(ClienteOrigem),
                 typeof(Fornecedor),
                 typeof(FinanceiroContaPagar),
+                typeof(FinanceiroLancamento),
                 typeof(Mecanico),
                 typeof(OrdemServicoItem),
                 typeof(Pessoa),
@@ -145,10 +146,9 @@ namespace OficinaMotos.Tests.Domain
                 typeof(SegPerfil),
                 typeof(SegUsuario),
                 typeof(EstoquePeca),
-                typeof(Veiculo)
+                typeof(Veiculo),
+                typeof(VeiculoMarca)
             };
-            var nonSoftDeleteEntity = context.Model.FindEntityType(typeof(ClienteOrigem))!;
-            var marcaEntity = context.Model.FindEntityType(typeof(VeiculoMarca))!;
 
             foreach (var type in softDeleteTypes)
             {
@@ -156,16 +156,6 @@ namespace OficinaMotos.Tests.Domain
                 Assert.NotNull(entityType.GetQueryFilter());
                 Assert.Equal("deleted_at", entityType.FindProperty(nameof(BaseEntity.DeletedAt))!.GetColumnName());
             }
-
-            Assert.Null(nonSoftDeleteEntity.GetQueryFilter());
-            Assert.Null(marcaEntity.FindProperty(nameof(BaseEntity.DeletedAt)));
-            Assert.Null(nonSoftDeleteEntity.FindProperty(nameof(BaseEntity.DeletedAt)));
-            Assert.Equal("created_at", nonSoftDeleteEntity.FindProperty(nameof(BaseEntity.CreatedAt))!.GetColumnName());
-            Assert.Equal("updated_at", nonSoftDeleteEntity.FindProperty(nameof(BaseEntity.UpdatedAt))!.GetColumnName());
-            Assert.Null(marcaEntity.FindProperty(nameof(BaseEntity.UpdatedAt)));
-
-            var lancamentoEntity = context.Model.FindEntityType(typeof(FinanceiroLancamento))!;
-            Assert.Null(lancamentoEntity.FindProperty(nameof(BaseEntity.CreatedAt)));
         }
 
         [Fact]

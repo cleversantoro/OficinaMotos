@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Moq;
 using OficinaMotos.Application.Services.Dashboard;
 using OficinaMotos.Domain.Common;
@@ -91,24 +91,27 @@ namespace OficinaMotos.Tests.Services.Dashboard
                 WithId(new EstoquePeca
                 {
                     Codigo = "PAST-01",
+                    Nome = "Pastilha de Freio",
                     Descricao = "Pastilha de Freio",
-                    Quantidade = 2,
+                    QuantidadeEstoque = 2,
                     EstoqueMinimo = 5,
                     Unidade = "UN"
                 }, 10),
                 WithId(new EstoquePeca
                 {
                     Codigo = "OLEO-10W30",
-                    Descricao = "Ã“leo Motor 10W30",
-                    Quantidade = 1,
+                    Nome = "Óleo Motor 10W30",
+                    Descricao = "Óleo Motor 10W30",
+                    QuantidadeEstoque = 1,
                     EstoqueMinimo = 10,
                     Unidade = "LT"
                 }, 11),
                 WithId(new EstoquePeca
                 {
                     Codigo = "FILTRO-AR",
+                    Nome = "Filtro de Ar",
                     Descricao = "Filtro de Ar",
-                    Quantidade = 8,
+                    QuantidadeEstoque = 8,
                     EstoqueMinimo = 5,
                     Unidade = "UN"
                 }, 12)
@@ -127,7 +130,7 @@ namespace OficinaMotos.Tests.Services.Dashboard
             // T-032.3: OS abertas (Aberta, EmAndamento, AguardandoPeca) e OS do dia (IDs 1 e 3)
             result.OsAbertas.Should().Be(3);
             result.OsDoDia.Should().Be(2);
-            result.OsPorStatus.Should().HaveCount(5);
+            result.OsPorStatus.Should().HaveCount(6);
             result.OsPorStatus.Should().Contain(s => s.Status == "Aberta" && s.Quantidade == 1);
             result.OsPorStatus.Should().Contain(s => s.Status == "EmAndamento" && s.Quantidade == 1);
             result.OsPorStatus.Should().Contain(s => s.Status == "AguardandoPeca" && s.Quantidade == 1);

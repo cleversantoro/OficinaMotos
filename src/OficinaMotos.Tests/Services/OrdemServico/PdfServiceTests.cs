@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
@@ -36,24 +36,26 @@ namespace OficinaMotos.Tests.Services.OrdemServicoPdf
             {
                 ClienteId = 7,
                 VeiculoId = 15,
-                MecanicoId = 3,
                 Status = OrdemServicoEnum.EmAndamento,
                 DataAbertura = new DateTime(2026, 11, 16, 10, 30, 0, DateTimeKind.Utc),
-                DescricaoProblema = "RevisÃ£o completa de freios e troca de Ã³leo.",
-                Cliente = WithId(new Cliente { Nome = "JoÃ£o Silva", NomeExibicao = "JoÃ£o Silva", Documento = "123.456.789-00" }, 7),
-                Mecanico = WithId(new Mecanico { Nome = "Carlos", Sobrenome = "Souza" }, 3),
+                DescricaoProblema = "Revisão completa de freios e troca de óleo.",
+                Cliente = WithId(new Cliente
+                {
+                    PessoaId = 7,
+                    Pessoa = WithId(new Pessoa { Nome = "João Silva", NomeExibicao = "João Silva", Documento = "123.456.789-00" }, 7)
+                }, 7),
                 Itens = new List<OrdemServicoItem>
                 {
-                    WithId(new OrdemServicoItem { OrdemServicoId = 42, Descricao = "Ã“leo Motul 10W40", Quantidade = 2, ValorUnitario = 65m, Total = 130m }, 1),
-                    WithId(new OrdemServicoItem { OrdemServicoId = 42, Descricao = "MÃ£o de obra revisÃ£o", Quantidade = 1, ValorUnitario = 150m, Total = 150m }, 2),
+                    WithId(new OrdemServicoItem { OrdemServicoId = 42, Descricao = "Óleo Motul 10W40", Quantidade = 2, ValorUnitario = 65m, Total = 130m }, 1),
+                    WithId(new OrdemServicoItem { OrdemServicoId = 42, Descricao = "Mão de obra revisão", Quantidade = 1, ValorUnitario = 150m, Total = 150m }, 2),
                 },
                 Pagamentos = new List<OrdemServicoPagamento>
                 {
-                    WithId(new OrdemServicoPagamento { OrdemServicoId = 42, Metodo = "PIX", Status = "Liquidado", Valor = 100m, DataPagamento = new DateTime(2026, 11, 16) }, 1),
+                    WithId(new OrdemServicoPagamento { OrdemServicoId = 42, Metodo = "PIX", Status = OrdemServicoPagamentoStatus.Pago, Valor = 100m, DataPagamento = new DateTime(2026, 11, 16) }, 1),
                 },
-                Observacoes = new List<OrdemServicoObservacao>
+                ListaObservacoes = new List<OrdemServicoObservacao>
                 {
-                    WithId(new OrdemServicoObservacao { OrdemServicoId = 42, Usuario = "Carlos", Texto = "Pastilha traseira com 30% de vida Ãºtil." }, 1),
+                    WithId(new OrdemServicoObservacao { OrdemServicoId = 42, Texto = "Pastilha traseira com 30% de vida útil." }, 1),
                 }
             }, 42);
 
@@ -62,7 +64,7 @@ namespace OficinaMotos.Tests.Services.OrdemServicoPdf
             {
                 Placa = "ABC1D23",
                 Cor = "Preta",
-                AnoMod = 2024
+                AnoModelo = 2024
             }, 15));
 
             var service = new PdfService(_ordemRepoMock.Object, _veiculoRepoMock.Object);
@@ -96,9 +98,8 @@ namespace OficinaMotos.Tests.Services.OrdemServicoPdf
             {
                 ClienteId = 1,
                 VeiculoId = 1,
-                MecanicoId = 1,
                 Status = OrdemServicoEnum.Aberta,
-                DescricaoProblema = "Troca de relaÃ§Ã£o"
+                DescricaoProblema = "Troca de relação"
             }, 10));
 
             var service = new PdfService(_ordemRepoMock.Object);

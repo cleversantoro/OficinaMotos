@@ -1,4 +1,4 @@
-﻿using OficinaMotos.Application.DTOs.Requests.OrdemServico;
+using OficinaMotos.Application.DTOs.Requests.OrdemServico;
 using OficinaMotos.Application.Services.OrdemServico;
 using OficinaMotos.Domain.Entities;
 using OficinaMotos.Domain.Enums;
@@ -16,14 +16,28 @@ namespace OficinaMotos.Tests.Services
 {
     public class OrdemServicoPagamentoServiceTests
     {
-        private static async Task<(Cliente cliente, Mecanico mecanico)> CreateSeedDataAsync(OficinaContext context)
+        private static async Task<Cliente> CreateSeedClienteAsync(OficinaContext context)
         {
-            var cliente = new Cliente { Nome = "Cliente Teste", Documento = "12345678901", Tipo = ClienteTipo.PessoaFisica };
-            var mecanico = new Mecanico { Nome = "Mecanico Teste", Sobrenome = "Silva", DocumentoPrincipal = "12345678901", DataAdmissao = DateTime.UtcNow };
-            await context.Clientes.AddAsync(cliente);
-            await context.Mecanicos.AddAsync(mecanico);
+            var pessoa = new Pessoa
+            {
+                Codigo = 1,
+                TipoPessoa = "PF",
+                Nome = "Cliente Teste",
+                NomeExibicao = "Cliente Teste",
+                Documento = "12345678901"
+            };
+            await context.Pessoas.AddAsync(pessoa);
             await context.SaveChangesAsync();
-            return (cliente, mecanico);
+
+            var cliente = new Cliente
+            {
+                Codigo = 1,
+                PessoaId = pessoa.Id,
+                Status = ClienteStatus.Ativo
+            };
+            await context.Clientes.AddAsync(cliente);
+            await context.SaveChangesAsync();
+            return cliente;
         }
 
         [Fact]
@@ -31,7 +45,7 @@ namespace OficinaMotos.Tests.Services
         {
             // Arrange
             await using var context = TestDbContextFactory.Create();
-            var (cliente, mecanico) = await CreateSeedDataAsync(context);
+            var cliente = await CreateSeedClienteAsync(context);
             var mapper = TestDbContextFactory.CreateMapper();
             var osRepo = new OrdemServicoRepository(context);
             var pagRepo = new OrdemServicoPagamentoRepository(context);
@@ -42,13 +56,12 @@ namespace OficinaMotos.Tests.Services
             {
                 ClienteId = cliente.Id,
                 VeiculoId = 1,
-                MecanicoId = mecanico.Id,
-                DescricaoProblema = "RevisÃ£o geral",
+                DescricaoProblema = "Revisão geral",
                 Status = OrdemServicoEnum.EmAndamento,
                 Itens = new List<OrdemServicoItem>
                 {
-                    new OrdemServicoItem { Descricao = "Ã“leo", Quantidade = 2, ValorUnitario = 50, Total = 100 },
-                    new OrdemServicoItem { Descricao = "MÃ£o de Obra", Quantidade = 1, ValorUnitario = 150, Total = 150 }
+                    new OrdemServicoItem { Descricao = "Óleo", Quantidade = 2, ValorUnitario = 50, Total = 100 },
+                    new OrdemServicoItem { Descricao = "Mão de Obra", Quantidade = 1, ValorUnitario = 150, Total = 150 }
                 }
             };
             await osRepo.AddAsync(os);
@@ -59,7 +72,7 @@ namespace OficinaMotos.Tests.Services
                 OrdemServicoId = os.Id,
                 Valor = 250m,
                 Metodo = "PIX",
-                Status = "Liquidado",
+                Status = OrdemServicoPagamentoStatus.Pago,
                 DataPagamento = DateTime.UtcNow,
                 Observacao = "Pagamento integral PIX"
             };
@@ -81,9 +94,10 @@ namespace OficinaMotos.Tests.Services
             var contasReceber = await crRepo.GetAllAsync();
             Assert.Single(contasReceber);
             var cr = contasReceber.First();
-            Assert.Equal(250m, cr.Valor);
+            Assert.Equal(250m, cr.ValorOriginal);
+            Assert.Equal(250m, cr.ValorRecebido);
             Assert.Equal(cliente.Id, cr.ClienteId);
-            Assert.Equal("Recebido", cr.Status);
+            Assert.Equal("RECEBIDO", cr.Status);
             Assert.Contains($"OS #{os.Id}", cr.Descricao);
         }
 
@@ -92,7 +106,7 @@ namespace OficinaMotos.Tests.Services
         {
             // Arrange
             await using var context = TestDbContextFactory.Create();
-            var (cliente, mecanico) = await CreateSeedDataAsync(context);
+            var cliente = await CreateSeedClienteAsync(context);
             var mapper = TestDbContextFactory.CreateMapper();
             var osRepo = new OrdemServicoRepository(context);
             var pagRepo = new OrdemServicoPagamentoRepository(context);
@@ -103,12 +117,11 @@ namespace OficinaMotos.Tests.Services
             {
                 ClienteId = cliente.Id,
                 VeiculoId = 1,
-                MecanicoId = mecanico.Id,
-                DescricaoProblema = "Troca de relaÃ§Ã£o",
+                DescricaoProblema = "Troca de relação",
                 Status = OrdemServicoEnum.EmAndamento,
                 Itens = new List<OrdemServicoItem>
                 {
-                    new OrdemServicoItem { Descricao = "Kit RelaÃ§Ã£o", Quantidade = 1, ValorUnitario = 400, Total = 400 }
+                    new OrdemServicoItem { Descricao = "Kit Relação", Quantidade = 1, ValorUnitario = 400, Total = 400 }
                 }
             };
             await osRepo.AddAsync(os);
@@ -119,7 +132,7 @@ namespace OficinaMotos.Tests.Services
                 OrdemServicoId = os.Id,
                 Valor = 150m,
                 Metodo = "Dinheiro",
-                Status = "Liquidado",
+                Status = OrdemServicoPagamentoStatus.Pago,
                 DataPagamento = DateTime.UtcNow
             };
 
@@ -142,7 +155,7 @@ namespace OficinaMotos.Tests.Services
         {
             // Arrange
             await using var context = TestDbContextFactory.Create();
-            var (cliente, mecanico) = await CreateSeedDataAsync(context);
+            var cliente = await CreateSeedClienteAsync(context);
             var mapper = TestDbContextFactory.CreateMapper();
             var osRepo = new OrdemServicoRepository(context);
             var pagRepo = new OrdemServicoPagamentoRepository(context);
@@ -152,7 +165,6 @@ namespace OficinaMotos.Tests.Services
             var os = new OrdemServico
             {
                 ClienteId = cliente.Id,
-                MecanicoId = mecanico.Id,
                 DescricaoProblema = "Cancelada pelo cliente",
                 Status = OrdemServicoEnum.Cancelada
             };

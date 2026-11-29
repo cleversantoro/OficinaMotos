@@ -4,7 +4,7 @@ using OficinaMotos.Application.DTOs.Requests.Pessoas;
 using OficinaMotos.Application.Services.Pessoas;
 using OficinaMotos.Domain.Entities;
 using OficinaMotos.Domain.Exceptions;
-using OficinaMotos.Infrastructure.Repositories;
+using OficinaMotos.Infrastructure.Repositories.PessoaRepo;
 using OficinaMotos.Tests.Helpers;
 
 namespace OficinaMotos.Tests.Services.Pessoas
@@ -72,17 +72,13 @@ namespace OficinaMotos.Tests.Services.Pessoas
             {
                 PessoaId = pessoa.Id,
                 Codigo = 1,
-                Nome = pessoa.Nome,
-                NomeExibicao = pessoa.NomeExibicao,
-                Documento = pessoa.Documento,
-                Tipo = ClienteTipo.PessoaJuridica
+                Status = ClienteStatus.Ativo
             });
             context.Fornecedores.Add(new Fornecedor
             {
                 PessoaId = pessoa.Id,
                 Codigo = "FOR-1",
-                Tipo = "SERVICOS",
-                RazaoSocial = pessoa.PessoaJuridica?.RazaoSocial ?? pessoa.Nome
+                Tipo = "SERVICOS"
             });
             await context.SaveChangesAsync();
 

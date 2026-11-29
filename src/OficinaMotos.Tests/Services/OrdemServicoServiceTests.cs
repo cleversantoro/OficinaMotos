@@ -1,6 +1,5 @@
-﻿using AutoMapper;
+using AutoMapper;
 using FluentAssertions;
-using FluentValidation;
 using Moq;
 using OficinaMotos.Application.DTOs.Requests.OrdemServico;
 using OficinaMotos.Application.Services.OrdemServico;
@@ -69,9 +68,8 @@ namespace OficinaMotos.Tests.Services
             var ordem = new OrdemServico
             {
                 ClienteId = 10,
-                MecanicoId = 5,
                 VeiculoId = 25,
-                DescricaoProblema = "RevisÃ£o de 10.000 km",
+                DescricaoProblema = "Revisão de 10.000 km",
                 Status = OrdemServicoEnum.Aberta
             }.WithId(101);
 
@@ -108,9 +106,8 @@ namespace OficinaMotos.Tests.Services
             var ordemCancelada = new OrdemServico
             {
                 ClienteId = 10,
-                MecanicoId = 5,
                 VeiculoId = 25,
-                DescricaoProblema = "Ordem jÃ¡ cancelada",
+                DescricaoProblema = "Ordem já cancelada",
                 Status = OrdemServicoEnum.Cancelada
             }.WithId(202);
 
@@ -124,7 +121,7 @@ namespace OficinaMotos.Tests.Services
             // Assert
             await act.Should()
                 .ThrowAsync<DomainException>()
-                .WithMessage("*TransiÃ§Ã£o de status invÃ¡lida*");
+                .WithMessage("*Transi*status*");
 
             _repositoryMock.Verify(r => r.UpdateAsync(It.IsAny<OrdemServico>()), Times.Never);
         }
@@ -136,38 +133,34 @@ namespace OficinaMotos.Tests.Services
             var ordem = new OrdemServico
             {
                 ClienteId = 10,
-                MecanicoId = 5,
                 VeiculoId = 25,
-                DescricaoProblema = "RevisÃ£o completa com troca de Ã³leo, filtro e mÃ£o de obra",
+                DescricaoProblema = "Revisão completa com troca de óleo, filtro e mão de obra",
                 Status = OrdemServicoEnum.EmAndamento,
                 Itens = new List<OrdemServicoItem>
                 {
-                    // PeÃ§a 1: 2x Ã“leo 10W40 (R$ 45,00 un = R$ 90,00)
                     new OrdemServicoItem
                     {
                         OrdemServicoId = 303,
                         PecaId = 11,
-                        Descricao = "Ã“leo Lubrificante 10W40",
+                        Descricao = "Óleo Lubrificante 10W40",
                         Quantidade = 2,
                         ValorUnitario = 45.00m,
                         Total = 90.00m
                     },
-                    // PeÃ§a 2: 1x Filtro de Ã“leo (R$ 35,50 un, testando cÃ¡lculo Quantidade * ValorUnitario)
                     new OrdemServicoItem
                     {
                         OrdemServicoId = 303,
                         PecaId = 12,
-                        Descricao = "Filtro de Ã“leo Original",
+                        Descricao = "Filtro de Óleo Original",
                         Quantidade = 1,
                         ValorUnitario = 35.50m,
                         Total = 0m
                     },
-                    // ServiÃ§o / MÃ£o de Obra: PecaId nulo (1x R$ 150,00)
                     new OrdemServicoItem
                     {
                         OrdemServicoId = 303,
                         PecaId = null,
-                        Descricao = "MÃ£o de Obra - RevisÃ£o Geral",
+                        Descricao = "Mão de Obra - Revisão Geral",
                         Quantidade = 1,
                         ValorUnitario = 150.00m,
                         Total = 150.00m
@@ -189,23 +182,28 @@ namespace OficinaMotos.Tests.Services
         }
 
         [Fact]
-        public async Task GetAllAsync_MapsClienteMecanicoEVeiculoSummaryFields()
+        public async Task GetAllAsync_MapsOrdemServicoFields()
         {
             // Arrange
             var ordem = new OrdemServico
             {
+                Numero = 1001,
                 ClienteId = 1,
-                Cliente = new Cliente { Nome = "JoÃ£o Silva", NomeExibicao = "JoÃ£o" }.WithId(1),
-                MecanicoId = 2,
-                Mecanico = new Mecanico { Codigo = "MEC-002", Nome = "Carlos", Sobrenome = "Souza" }.WithId(2),
+                Cliente = new Cliente
+                {
+                    PessoaId = 1,
+                    Pessoa = new Pessoa { Nome = "João Silva", NomeExibicao = "João", Documento = "12345678901" }.WithId(1)
+                }.WithId(1),
                 VeiculoId = 3,
                 Veiculo = new Veiculo
                 {
                     Placa = "ABC1D23",
                     Modelo = new VeiculoModelo { Nome = "CB 500F" }.WithId(10)
                 }.WithId(3),
-                DescricaoProblema = "RevisÃ£o completa",
-                Status = OrdemServicoEnum.Aberta
+                DescricaoProblema = "Revisão completa",
+                Status = OrdemServicoEnum.Aberta,
+                Prioridade = OrdemServicoPrioridade.Alta,
+                ValorTotal = 350m
             }.WithId(1);
 
             _repositoryMock
@@ -218,13 +216,14 @@ namespace OficinaMotos.Tests.Services
             // Assert
             result.Should().HaveCount(1);
             var dto = result[0];
-            dto.ClienteNome.Should().Be("JoÃ£o Silva");
-            dto.ClienteNomeExibicao.Should().Be("JoÃ£o");
-            dto.MecanicoCodigo.Should().Be("MEC-002");
-            dto.MecanicoNome.Should().Be("Carlos");
-            dto.MecanicoSobrenome.Should().Be("Souza");
-            dto.VeiculoPlaca.Should().Be("ABC1D23");
-            dto.VeiculoModeloNome.Should().Be("CB 500F");
+            dto.Id.Should().Be(1);
+            dto.Numero.Should().Be(1001);
+            dto.ClienteId.Should().Be(1);
+            dto.VeiculoId.Should().Be(3);
+            dto.DescricaoProblema.Should().Be("Revisão completa");
+            dto.Status.Should().Be(OrdemServicoEnum.Aberta);
+            dto.Prioridade.Should().Be(OrdemServicoPrioridade.Alta);
+            dto.ValorTotal.Should().Be(350m);
         }
     }
 }
