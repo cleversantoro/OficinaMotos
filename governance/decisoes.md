@@ -116,4 +116,4 @@ Para diagramas C4 e detalhamento de bounded contexts, consulte [arquitetura.md](
 | DA-007 | Ler origens CORS de `appsettings.json` em vez de hardcoded | 🟢 Baixo | Aberto |
 | DA-008 | Corrigir compilação de `OficinaMotos.Tests` pós-migração v2 | — | ✅ **Resolvido** (`61/61` BE · `280/280` FE) |
 | DA-009 | Criar CI/CD (GitHub Actions) + Dockerfiles de produção | 🟡 Alto | Aberto |
-| DA-010 | Limpar legado (`features/mecanicos/`, `<Compile Remove>`, NuGets Seq/Elasticsearch) | 🟢 Baixo | Aberto |
+| DA-010 | Limpar legado (`features/mecanicos/`, `<Compile Remove>`, NuGets Seq/Elasticsearch) | — | ✅ **Resolvido** (`US-040`) |

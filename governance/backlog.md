@@ -3,7 +3,7 @@
 **Gerado em:** 2026-07-18 | **Atualizado em:** 2026-11-28
 **Versão:** 3.0
 **Base:** Auditoria 2026-11-28 · Epics 01–07 concluídos (v1.0 + Migração v2 + Angular Material + Observabilidade 6/6) · Novos Epics 08–09 abertos para estabilização, hardening e evolução
-**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `61/61` ✅ · Frontend Vitest `280/280` (`55/55` suítes) ✅ · Backlog: `40/46` US concluídas (6 abertas em EPIC-08 e EPIC-09)
+**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `61/61` ✅ · Frontend Vitest `265/265` (`52/52` suítes) ✅ · `core/services/` com `0` ocorrências de `any` ✅ · Backlog: `42/46` US concluídas (4 abertas em EPIC-08 e EPIC-09)
 
 ---
 
@@ -644,26 +644,26 @@
 
 ---
 
-### US-040 — Limpeza de Legado Pós-Migração v2 e Observabilidade
+### US-040 — Limpeza de Legado Pós-Migração v2 e Observabilidade ✅
 
-**Prioridade:** 🟡 Should | **Estimativa:** S | **Sprint:** 7
+**Prioridade:** 🟡 Should | **Estimativa:** S | **Sprint:** 7 | **Status:** ✅ Concluída em 2026-11-29
 
 **Tasks:**
-- [ ] T-040.1 — Remover as 10 diretivas `<Compile Remove="Controllers\..." />` obsoletas de `OficinaMotos.API.csproj`
-- [ ] T-040.2 — Remover pacotes NuGet não usados `Serilog.Sinks.Elasticsearch` e `Serilog.Sinks.Seq` de `OficinaMotos.API.csproj`
-- [ ] T-040.3 — Remover pasta legada `oficina-motos-web/src/app/features/mecanicos/` após validar que não há referências restantes
+- [x] T-040.1 — Remover as 10 diretivas `<Compile Remove="Controllers\..." />` obsoletas de `OficinaMotos.API.csproj`
+- [x] T-040.2 — Remover pacotes NuGet não usados `Serilog.Sinks.Elasticsearch` e `Serilog.Sinks.Seq` de `OficinaMotos.API.csproj`
+- [x] T-040.3 — Remover pasta legada `oficina-motos-web/src/app/features/mecanicos/` após validar que não há referências restantes
 
 ---
 
 # EPIC-09 — Refatoração Arquitetural, Tipagem e Evolução Pós-v1.0 🟡
 
-### US-041 — Eliminar uso de `any` em `core/services/*.ts` do Frontend
+### US-041 — Eliminar uso de `any` em `core/services/*.ts` do Frontend ✅
 
-**Prioridade:** 🟡 Should | **Estimativa:** M | **Sprint:** 8
+**Prioridade:** 🟡 Should | **Estimativa:** M | **Sprint:** 8 | **Status:** ✅ Concluída em 2026-11-29
 
 **Tasks:**
-- [ ] T-041.1 — Substituir as 114 ocorrências de `any` em `oficina-motos-web/src/app/core/services/*.ts` pelas interfaces de `core/models/`
-- [ ] T-041.2 — Habilitar regra ESLint `@typescript-eslint/no-explicit-any` como erro/warning controlado
+- [x] T-041.1 — Substituir todas as ocorrências de `any` em `oficina-motos-web/src/app/core/services/*.ts` por `ApiQueryParams`, interfaces de `core/models/` e tipos explícitos
+- [x] T-041.2 — Habilitar regra ESLint `@typescript-eslint/no-explicit-any: "error"` em `eslint.config.js` para `src/app/core/services/**/*.ts` (0 erros)
 
 ---
 
@@ -699,6 +699,6 @@
 | EPIC-05 — Testes e Qualidade | 7 (US-025..031) | ✅ Concluído *(regressão v2 em US-037)* |
 | EPIC-06 — Dashboard e Avançados | 5 (US-032..036) | ✅ Concluído |
 | EPIC-07 — Evolução v2 (Material, Pessoas/Prestadores, Observabilidade) | 3 | ✅ Concluído |
-| **EPIC-08 — Estabilização Pós-v2, Hardening e CI/CD** | **4 (US-037..040)** | 🟡 **Em andamento (1/4 concluída)** |
-| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | 🟡 **Aberto (Próximo Ciclo)** |
-| **Total** | **46** | **40 Concluídas · 6 Abertas** |
+| **EPIC-08 — Estabilização Pós-v2, Hardening e CI/CD** | **4 (US-037..040)** | 🟡 **Em andamento (2/4 concluídas)** |
+| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | 🟡 **Em andamento (1/3 concluída)** |
+| **Total** | **46** | **42 Concluídas · 4 Abertas** |

@@ -144,7 +144,7 @@
 | OpenTelemetry 1.16 (Traces, Metrics, Logs, Runtime, Negócio, `/metrics`) | ✅ | N/A | ✅ stack `monitoring` | Completo |
 | Serilog com `TraceId`/`SpanId` (`ActivityEnricher`) | ✅ | N/A | ✅ Loki/Tempo | Completo |
 | UI Angular Material 21 + `<app-datatable>` + `<app-confirm-modal>` | N/A | ✅ | N/A | Completo |
-| Tipagem estrita em `core/services/` (eliminar 114 `any`) | N/A | ⚠️ | N/A | Pendente |
+| Tipagem estrita em `core/services/` (`0` ocorrências de `any` + ESLint `error`) | N/A | ✅ | N/A | Completo |
 | Pipeline CI/CD (`.github/workflows/`) | ❌ | ❌ | ❌ | Pendente |
 | Dockerfiles + Compose de produção (API + Web) | ❌ | ❌ | ❌ | Pendente |
 | Exportação Excel / Notificações e-mail / PWA | ❌ | ❌ | N/A | Pós-v1.0 |
