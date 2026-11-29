@@ -1,3 +1,4 @@
+using OficinaMotos.Application.DTOs.Responses.Cliente;
 using System;
 
 namespace OficinaMotos.Application.DTOs.Responses.Veiculo
@@ -6,8 +7,13 @@ namespace OficinaMotos.Application.DTOs.Responses.Veiculo
     {
         public long Id { get; set; }
         public long ClienteId { get; set; }
+        
         public long? MarcaId { get; set; }
+        public VeiculoMarcaResponseDTO? Marca { get; set; }
+
         public long? ModeloId { get; set; }
+        public VeiculoModeloResponseDTO? Modelo { get; set; }
+
         public string? Codigo { get; set; }
         public string? Placa { get; set; }
         public string? Renavam { get; set; }

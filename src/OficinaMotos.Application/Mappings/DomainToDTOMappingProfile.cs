@@ -150,7 +150,8 @@ namespace OficinaMotos.Application.Mappings
             CreateMap<OrdemServicoChecklist, OrdemServicoChecklistResponseDTO>();
             CreateMap<CreateOrdemServicoChecklistDTO, OrdemServicoChecklist>();
 
-            CreateMap<OrdemServicoItem, OrdemServicoItemResponseDTO>();
+            CreateMap<OrdemServicoItem, OrdemServicoItemResponseDTO>()
+                .ForMember(dest => dest.OrdemServico, opt => opt.Ignore());
             CreateMap<CreateOrdemServicoItemDTO, OrdemServicoItem>();
 
             CreateMap<OrdemServicoObservacao, OrdemServicoObservacaoResponseDTO>();

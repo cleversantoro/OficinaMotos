@@ -17,6 +17,7 @@ namespace OficinaMotos.Infrastructure.Repositories.VeiculoRepo
         {
             return await _dbSet
                 .Include(v => v.Modelo)
+                .Include(v => v.Marca)
                 .AsNoTracking()
                 .ToListAsync();
         }

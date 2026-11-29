@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OficinaMotos.Application.DTOs.Requests.Veiculo;
 using OficinaMotos.Application.DTOs.Responses.Veiculo;
+using OficinaMotos.Application.Interfaces.OrdemServico;
 using OficinaMotos.Application.Interfaces.Veiculo;
 
 namespace OficinaMotos.API.Controllers.Veiculo
@@ -34,6 +35,44 @@ namespace OficinaMotos.API.Controllers.Veiculo
             var item = await _service.GetByIdAsync(id);
             if (item == null) return NotFound(new { message = "Veículo não encontrado." });
             return Ok(item);
+        }
+
+        [HttpGet("{id:long}/historico-mecanicos")]
+        [ProducesResponseType(typeof(List<VeiculoHistoricoMecanicoResponseDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetHistoricoMecanicos(
+            long id,
+            [FromServices] IOrdemServicoService ordemServicoService)
+        {
+            var veiculo = await _service.GetByIdAsync(id);
+            if (veiculo == null) return NotFound(new { message = "Veículo não encontrado." });
+
+            var ordens = await ordemServicoService.GetAllAsync();
+            var historico = ordens
+                .Where(os => os.VeiculoId == id && os.Itens != null)
+                .SelectMany(os => os.Itens
+                    .Where(item => item.PrestadorId.HasValue)
+                    .Select(item => new VeiculoHistoricoMecanicoResponseDTO
+                    {
+                        VeiculoId = id,
+                        OrdemServicoId = os.Id,
+                        NumeroOs = os.Numero,
+                        DataAbertura = os.DataAbertura,
+                        StatusOs = os.Status.ToString(),
+                        ItemDescricao = item.Descricao,
+                        PrestadorId = item.PrestadorId!.Value,
+                        PrestadorCodigo = item.Prestador?.Codigo ?? string.Empty,
+                        MecanicoNome = item.Prestador?.Pessoa?.NomeExibicao
+                                       ?? item.Prestador?.Pessoa?.Nome
+                                       ?? item.Prestador?.Codigo
+                                       ?? $"Prestador #{item.PrestadorId}",
+                        MecanicoMatricula = item.Prestador?.Mecanico?.Matricula,
+                        MecanicoNivel = item.Prestador?.Mecanico?.Nivel
+                    }))
+                .OrderByDescending(h => h.DataAbertura)
+                .ToList();
+
+            return Ok(historico);
         }
 
         [HttpPost]
