@@ -97,6 +97,7 @@ namespace OficinaMotos.Application.IoC
             services.AddScoped<Interfaces.Seguranca.ITokenService, TokenService>();
             services.AddScoped<Interfaces.Seguranca.IAuthService, AuthService>();
             services.AddScoped<Interfaces.Dashboard.IDashboardService, DashboardService>();
+            services.AddScoped<Interfaces.Notifications.INotificationService, Services.Notifications.LoggingNotificationService>();
 
             // 3. FluentValidation (Registra todos os validadores automaticamente)
             services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());

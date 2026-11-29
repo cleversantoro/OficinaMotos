@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OficinaMotos.API.Security;
 using OficinaMotos.Application.DTOs.Requests.Auth;
 using OficinaMotos.Application.DTOs.Responses.Auth;
 using OficinaMotos.Application.Interfaces.Seguranca;
@@ -52,6 +53,8 @@ namespace OficinaMotos.API.Controllers.Auth
                 ? userInfo.Token
                 : _authService.GenerateToken(userInfo, expiration);
 
+            AppendAccessTokenCookie(token, expiration);
+
             return Ok(new LoginResponseDTO
             {
                 Token = token,
@@ -94,6 +97,7 @@ namespace OficinaMotos.API.Controllers.Auth
 
             response.Token = token;
             response.ExpiresAt = expiration;
+            AppendAccessTokenCookie(token, expiration);
             return Ok(response);
         }
 
@@ -110,7 +114,27 @@ namespace OficinaMotos.API.Controllers.Auth
             var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
             var userAgent = Request.Headers.UserAgent.ToString();
             var removed = await _authService.LogoutAsync(request, userId, ip, userAgent);
-            return removed ? NoContent() : Unauthorized(new { message = "Não foi possível encerrar a sessão." });
+            if (removed)
+            {
+                Response.Cookies.Delete(RbacRoles.AccessTokenCookieName);
+                return NoContent();
+            }
+            return Unauthorized(new { message = "Não foi possível encerrar a sessão." });
+        }
+
+        private void AppendAccessTokenCookie(string token, DateTime expiresAt)
+        {
+            var env = HttpContext?.RequestServices?.GetService<IHostEnvironment>();
+            var isDevOrTest = env == null || env.IsDevelopment() || env.IsEnvironment("Testing");
+
+            Response?.Cookies.Append(RbacRoles.AccessTokenCookieName, token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = !isDevOrTest,
+                SameSite = SameSiteMode.Lax,
+                Expires = new DateTimeOffset(DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc)),
+                Path = "/"
+            });
         }
     }
 }

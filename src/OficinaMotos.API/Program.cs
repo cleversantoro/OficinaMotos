@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OficinaMotos.API.Middlewares;
 using OficinaMotos.API.Observability;
+using OficinaMotos.API.Security;
 using OficinaMotos.Application.IoC;
 using OficinaMotos.Application.Observability;
 using OficinaMotos.Infrastructure.Context;
@@ -105,7 +106,8 @@ builder.Services.AddCors(options =>
             {
                 policy.WithOrigins(allowedOrigins)
                       .AllowAnyHeader()
-                      .AllowAnyMethod();
+                      .AllowAnyMethod()
+                      .AllowCredentials();
             }
         });
 });
@@ -130,6 +132,18 @@ builder.Services.AddAuthentication(x =>
 {
     x.RequireHttpsMetadata = !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing");
     x.SaveToken = true;
+    x.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            if (string.IsNullOrEmpty(context.Token) &&
+                context.Request.Cookies.TryGetValue(RbacRoles.AccessTokenCookieName, out var cookieToken))
+            {
+                context.Token = cookieToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
     x.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuerSigningKey = true,
@@ -153,7 +167,10 @@ builder.Services.AddAuthorization(options =>
 // Aqui registraremos nossos Services e Repositories
 builder.Services.AddInfrastructure(builder.Configuration); // Método de extensão criado na camada Infra
 builder.Services.AddApplication(); // Método de extensão criado na camada Application
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        options.Conventions.Add(new RbacAuthorizationConvention());
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
