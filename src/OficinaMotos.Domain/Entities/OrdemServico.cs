@@ -33,7 +33,6 @@ namespace OficinaMotos.Domain.Entities
         public ICollection<OrdemServicoObservacao> ListaObservacoes { get; set; } = new HashSet<OrdemServicoObservacao>();
         public ICollection<OrdemServicoHistorico> Historico { get; set; } = new HashSet<OrdemServicoHistorico>();
         public ICollection<OrdemServicoPagamento> Pagamentos { get; set; } = new HashSet<OrdemServicoPagamento>();
-        public ICollection<FinanceiroContaReceber> ContasReceber { get; set; } = new HashSet<FinanceiroContaReceber>();
     }
 
     public class OrdemServicoItem : BaseEntity

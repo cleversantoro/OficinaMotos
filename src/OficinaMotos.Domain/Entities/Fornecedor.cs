@@ -42,7 +42,6 @@ namespace OficinaMotos.Domain.Entities
         public ICollection<FornecedorCertificacao> Certificacoes { get; set; } = new HashSet<FornecedorCertificacao>();
         public ICollection<FornecedorAvaliacao> Avaliacoes { get; set; } = new HashSet<FornecedorAvaliacao>();
         public ICollection<EstoquePecaFornecedor> PecasOfertadas { get; set; } = new HashSet<EstoquePecaFornecedor>();
-        public ICollection<FinanceiroContaPagar> ContasAPagar { get; set; } = new HashSet<FinanceiroContaPagar>();
     }
 
     public class FornecedorSegmentoRel

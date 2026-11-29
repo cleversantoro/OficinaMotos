@@ -123,11 +123,7 @@ namespace OficinaMotos.Infrastructure.EntitiesConfiguration.FinanceiroConfig
             builder.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             builder.Property(e => e.DeletedAt).HasColumnName("deleted_at");
 
-            builder.HasOne(e => e.Fornecedor)
-                   .WithMany(f => f.ContasAPagar)
-                   .HasForeignKey(e => e.FornecedorId)
-                   .OnDelete(DeleteBehavior.Restrict);
-
+            // DA-002: FornecedorId mantido como ID externo sem navegação cross-BC
             builder.HasMany(e => e.Anexos)
                    .WithOne(a => a.ContaPagar)
                    .HasForeignKey(a => a.ContaPagarId);
@@ -154,16 +150,7 @@ namespace OficinaMotos.Infrastructure.EntitiesConfiguration.FinanceiroConfig
             builder.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             builder.Property(e => e.DeletedAt).HasColumnName("deleted_at");
 
-            builder.HasOne(e => e.Cliente)
-                   .WithMany()
-                   .HasForeignKey(e => e.ClienteId)
-                   .OnDelete(DeleteBehavior.Restrict);
-
-            builder.HasOne(e => e.OrdemServico)
-                   .WithMany(o => o.ContasReceber)
-                   .HasForeignKey(e => e.OrdemServicoId)
-                   .OnDelete(DeleteBehavior.Restrict);
-
+            // DA-002: ClienteId e OrdemServicoId mantidos como IDs externos sem navegação cross-BC
             builder.HasMany(e => e.Anexos)
                    .WithOne(a => a.ContaReceber)
                    .HasForeignKey(a => a.ContaReceberId);

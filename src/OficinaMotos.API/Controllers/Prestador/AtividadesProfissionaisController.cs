@@ -8,6 +8,7 @@ namespace OficinaMotos.API.Controllers.Prestador
 {
     [ApiController]
     [Route("api/v1/[controller]")]
+    [Tags("Prestadores Atividades Profissionais")]
     [Authorize]
     public class AtividadesProfissionaisController : ControllerBase
     {

@@ -94,6 +94,7 @@ namespace OficinaMotos.Application.IoC
             services.AddScoped<Interfaces.Seguranca.ISegPermissaoService, SegPermissaoService>();
             services.AddScoped<Interfaces.Seguranca.ISegUsuarioService, SegUsuarioService>();
             services.AddScoped<Interfaces.Seguranca.ISegAuditLogService, SegAuditLogService>();
+            services.AddScoped<Interfaces.Seguranca.ITokenService, TokenService>();
             services.AddScoped<Interfaces.Seguranca.IAuthService, AuthService>();
             services.AddScoped<Interfaces.Dashboard.IDashboardService, DashboardService>();
 

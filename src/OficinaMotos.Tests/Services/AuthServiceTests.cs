@@ -1,5 +1,6 @@
 using AutoMapper;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using OficinaMotos.Application.DTOs.Requests.Auth;
 using OficinaMotos.Application.DTOs.Responses.Auth;
@@ -239,6 +240,39 @@ namespace OficinaMotos.Tests.Services
 
             var permissions = jwt.Claims.Where(c => c.Type == "permissao").Select(c => c.Value).ToList();
             permissions.Should().BeEquivalentTo(new[] { "Financeiro:visualizar", "Financeiro:editar" });
+        }
+
+        [Fact]
+        public void GenerateToken_WithIssuerAndAudienceConfigured_IncludesIssAndAudClaims()
+        {
+            // Arrange (US-038)
+            var configMock = new Mock<IConfiguration>();
+            configMock.Setup(c => c["Jwt:Key"]).Returns("ChaveSecretaUnitariaOficinaMotos2026_Min32Bytes!");
+            configMock.Setup(c => c["Jwt:Issuer"]).Returns("OficinaMotos.API");
+            configMock.Setup(c => c["Jwt:Audience"]).Returns("OficinaMotos.Web");
+
+            var sut = new AuthService(
+                _usuarioRepositoryMock.Object,
+                _auditLogRepositoryMock.Object,
+                _refreshTokenRepositoryMock.Object,
+                _mapperMock.Object,
+                configMock.Object);
+
+            var userInfo = new LoginDataResult
+            {
+                UserId = 1,
+                Nome = "Admin",
+                Email = "admin@oficinamotos.com",
+                Login = "admin"
+            };
+
+            // Act
+            var tokenString = sut.GenerateToken(userInfo, DateTime.UtcNow.AddHours(1));
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(tokenString);
+
+            // Assert
+            jwt.Issuer.Should().Be("OficinaMotos.API");
+            jwt.Audiences.Should().Contain("OficinaMotos.Web");
         }
 
         [Fact]

@@ -148,8 +148,6 @@ namespace OficinaMotos.Application.Services.Financeiro
                 conta.Observacoes = CombineObservacao(conta.Observacoes, notaParcial);
             }
 
-            conta.Cliente = null;
-            conta.OrdemServico = null;
             conta.Pagamentos?.Clear();
             conta.Anexos?.Clear();
             conta.SetUpdated();

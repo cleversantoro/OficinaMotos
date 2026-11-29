@@ -89,25 +89,36 @@ builder.Services.AddOpenTelemetry()
 // 3. Banco de Dados (MySQL) configurado em AddInfrastructure(builder.Configuration)
 
 // 4. CORS (Segurança)
-// Permite que o Angular (localhost:4200) converse com a API
+// Lê origens permitidas de Cors:AllowedOrigins (com fallback localhost:4200 apenas em Development)
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+if (allowedOrigins.Length == 0 && builder.Environment.IsDevelopment())
+{
+    allowedOrigins = new[] { "http://localhost:4200" };
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngularApp",
         policy =>
         {
-            policy.WithOrigins("http://localhost:4200") // URL do Frontend
-                  .AllowAnyHeader()
-                  .AllowAnyMethod();
+            if (allowedOrigins.Length > 0)
+            {
+                policy.WithOrigins(allowedOrigins)
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
+            }
         });
 });
 
 // 5. Autenticação JWT (Segurança)
-var jwtKey = builder.Configuration["Jwt:Key"]; // Chave secreta no appsettings.json
+var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey))
 {
     throw new InvalidOperationException("Configuração obrigatória ausente: Jwt:Key. Defina a chave JWT por variável de ambiente ou configuração externa antes de iniciar a API.");
 }
 
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
 var key = Encoding.ASCII.GetBytes(jwtKey);
 
 builder.Services.AddAuthentication(x =>
@@ -117,14 +128,17 @@ builder.Services.AddAuthentication(x =>
 })
 .AddJwtBearer(x =>
 {
-    x.RequireHttpsMetadata = false; // Em produção, mude para true
+    x.RequireHttpsMetadata = !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing");
     x.SaveToken = true;
     x.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuerSigningKey = true,
         IssuerSigningKey = new SymmetricSecurityKey(key),
-        ValidateIssuer = false,
-        ValidateAudience = false
+        ValidateIssuer = !string.IsNullOrWhiteSpace(jwtIssuer),
+        ValidIssuer = jwtIssuer,
+        ValidateAudience = !string.IsNullOrWhiteSpace(jwtAudience),
+        ValidAudience = jwtAudience,
+        ValidateLifetime = true
     };
 });
 

@@ -18,7 +18,6 @@ namespace OficinaMotos.Domain.Entities
     public class FinanceiroContaPagar : BaseEntity
     {
         public long? FornecedorId { get; set; }
-        public Fornecedor? Fornecedor { get; set; }
         public string Descricao { get; set; } = string.Empty;
         public string? Documento { get; set; }
         public decimal ValorOriginal { get; set; }
@@ -35,9 +34,7 @@ namespace OficinaMotos.Domain.Entities
     public class FinanceiroContaReceber : BaseEntity
     {
         public long? ClienteId { get; set; }
-        public Cliente? Cliente { get; set; }
         public long? OrdemServicoId { get; set; }
-        public OrdemServico? OrdemServico { get; set; }
         public string Descricao { get; set; } = string.Empty;
         public decimal ValorOriginal { get; set; }
         public decimal ValorRecebido { get; set; }

@@ -1,41 +1,35 @@
 using AutoMapper;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using OficinaMotos.Application.DTOs.Requests.Auth;
 using OficinaMotos.Application.DTOs.Responses.Auth;
 using OficinaMotos.Application.DTOs.Responses.Seguranca;
 using OficinaMotos.Application.Interfaces.Seguranca;
 using OficinaMotos.Domain.Entities;
 using OficinaMotos.Domain.Interfaces.Repositories.SegurancaRepo;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace OficinaMotos.Application.Services.Seguranca
 {
     public class AuthService : IAuthService
     {
-        private const string DefaultJwtFallbackKey = "chave_super_secreta_padrao_desenvolvimento_123456";
-
         private readonly ISegUsuarioRepository _usuarioRepository;
         private readonly ISegAuditLogRepository _auditLogRepository;
         private readonly IRefreshTokenRepository _refreshTokenRepository;
         private readonly IMapper _mapper;
-        private readonly IConfiguration? _configuration;
+        private readonly ITokenService _tokenService;
 
         public AuthService(
             ISegUsuarioRepository usuarioRepository,
             ISegAuditLogRepository auditLogRepository,
             IRefreshTokenRepository refreshTokenRepository,
             IMapper mapper,
-            IConfiguration? configuration = null)
+            IConfiguration? configuration = null,
+            ITokenService? tokenService = null)
         {
             _usuarioRepository = usuarioRepository;
             _auditLogRepository = auditLogRepository;
             _refreshTokenRepository = refreshTokenRepository;
             _mapper = mapper;
-            _configuration = configuration;
+            _tokenService = tokenService ?? new TokenService(configuration);
         }
 
         public async Task<LoginDataResult?> LoginAsync(
@@ -146,53 +140,7 @@ namespace OficinaMotos.Application.Services.Seguranca
 
         public string GenerateToken(LoginDataResult userInfo, DateTime? expiration = null)
         {
-            var configuredKey = _configuration?["Jwt:Key"];
-            var jwtKey = !string.IsNullOrWhiteSpace(configuredKey) && configuredKey.Length >= 32
-                ? configuredKey
-                : DefaultJwtFallbackKey;
-
-            var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey));
-            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-            var expiresAt = expiration ?? (userInfo.ExpiresAt != default ? userInfo.ExpiresAt : DateTime.UtcNow.AddHours(8));
-
-            var claims = new List<Claim>
-            {
-                new(JwtRegisteredClaimNames.Sub, userInfo.UserId.ToString()),
-                new(JwtRegisteredClaimNames.Email, userInfo.Email ?? string.Empty),
-                new(JwtRegisteredClaimNames.UniqueName, userInfo.Login ?? string.Empty),
-                new(ClaimTypes.Name, userInfo.Nome ?? string.Empty),
-                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            };
-
-            if (userInfo.Roles != null)
-            {
-                foreach (var role in userInfo.Roles)
-                {
-                    if (!string.IsNullOrWhiteSpace(role))
-                    {
-                        claims.Add(new Claim(ClaimTypes.Role, role));
-                    }
-                }
-            }
-
-            if (userInfo.Permissions != null)
-            {
-                foreach (var permissao in userInfo.Permissions)
-                {
-                    if (!string.IsNullOrWhiteSpace(permissao))
-                    {
-                        claims.Add(new Claim("permissao", permissao));
-                    }
-                }
-            }
-
-            var token = new JwtSecurityToken(
-                claims: claims,
-                expires: expiresAt,
-                signingCredentials: credentials
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            return _tokenService.GenerateAccessToken(userInfo, expiration);
         }
 
         public async Task<RefreshTokenResponseDTO?> RefreshAsync(RefreshTokenRequestDTO request, string? ipAddress, string? userAgent)
@@ -299,11 +247,6 @@ namespace OficinaMotos.Application.Services.Seguranca
             return _mapper.Map<SegAuditLogResponseDTO>(created);
         }
 
-        private static string HashToken(string token)
-        {
-            using var sha256 = SHA256.Create();
-            var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(token));
-            return Convert.ToHexString(bytes);
-        }
+        private string HashToken(string token) => _tokenService.HashToken(token);
     }
 }
