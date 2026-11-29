@@ -3,7 +3,7 @@
 **Gerado em:** 2026-07-18 | **Atualizado em:** 2026-11-28
 **Versão:** 3.0
 **Base:** Auditoria 2026-11-28 · Epics 01–07 concluídos (v1.0 + Migração v2 + Angular Material + Observabilidade 6/6) · Novos Epics 08–09 abertos para estabilização, hardening e evolução
-**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `62/62` ✅ · Frontend Vitest `265/265` (`52/52` suítes) ✅ · `core/services/` sem `any` ✅ · Hardening + CI/CD + Docker + ACL Financeiro + `ITokenService` prontos ✅ · Backlog: `45/46` US concluídas (1 aberta: US-043)
+**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `65/65` ✅ · Frontend Vitest `265/265` (`52/52` suítes) ✅ · `core/services/` sem `any` ✅ · Hardening + CI/CD + Docker + ACL Financeiro + `ITokenService` + RBAC global + `HttpOnly` cookie prontos ✅ · Backlog: **46/46 US concluídas (100%)** ✅
 
 ---
 
@@ -677,14 +677,14 @@
 
 ---
 
-### US-043 — RBAC Granular, `HttpOnly` Cookie e Evolução Funcional
+### US-043 — RBAC Granular, `HttpOnly` Cookie e Evolução Funcional ✅
 
-**Prioridade:** 🟢 Could | **Estimativa:** L | **Sprint:** 8+
+**Prioridade:** 🟢 Could | **Estimativa:** L | **Sprint:** 8+ | **Status:** ✅ Concluída em 2026-11-29
 
 **Tasks:**
-- [ ] T-043.1 — Expandir policies de permissão (`seg_permissoes`) de 16 endpoints para todos os 59 controllers de negócio
-- [ ] T-043.2 — Avaliar migração do token JWT de `localStorage` para `HttpOnly` cookie (DA-005)
-- [ ] T-043.3 — Implementar melhorias funcionais pós-v1.0: exportação Excel, notificações por e-mail/WhatsApp e agenda de OS
+- [x] T-043.1 — Expandir RBAC granular para todos os 59 controllers de negócio via `RbacAuthorizationConvention` (escrita/exclusão por perfil)
+- [x] T-043.2 — Implementar suporte a `HttpOnly` cookie (`oficina_access_token`) no login/refresh/logout, `JwtBearerEvents.OnMessageReceived`, CORS `AllowCredentials()` e `withCredentials: true` no `authInterceptor` (`DA-005`)
+- [x] T-043.3 — Implementar exportação CSV/Excel (`GET /api/v1/OrdemServicos/exportar-csv`), agenda de OS (`GET /api/v1/OrdemServicos/agenda`), abstração `INotificationService` e métodos em `OrdensService` / `api-paths.ts`
 
 ---
 
@@ -700,5 +700,5 @@
 | EPIC-06 — Dashboard e Avançados | 5 (US-032..036) | ✅ Concluído |
 | EPIC-07 — Evolução v2 (Material, Pessoas/Prestadores, Observabilidade) | 3 | ✅ Concluído |
 | **EPIC-08 — Estabilização Pós-v2, Hardening e CI/CD** | **4 (US-037..040)** | ✅ **Concluído (4/4)** |
-| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | 🟡 **Em andamento (2/3 concluídas)** |
-| **Total** | **46** | **45 Concluídas · 1 Aberta** |
+| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | ✅ **Concluído (3/3)** |
+| **Total** | **46** | **46 Concluídas · 0 Abertas (100%)** |

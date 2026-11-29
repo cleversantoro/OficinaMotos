@@ -109,7 +109,7 @@ Para diagramas C4 e detalhamento de bounded contexts, consulte [arquitetura.md](
 | DA-002 | Refatorar `Financeiro.cs` para ACL (remover navegações cross-BC) | — | ✅ **Resolvido** (`US-042`) |
 | DA-003 | Remover chave JWT e senha de BD do `appsettings.json` versionado | — | ✅ **Resolvido** (`US-038`) |
 | DA-004 | Ativar `ValidateIssuer`, `ValidateAudience` e `RequireHttpsMetadata` por ambiente | — | ✅ **Resolvido** (`US-038`) |
-| DA-005 | Migrar token JWT de `localStorage` para `HttpOnly` cookie | 🟡 Médio | Aberto |
+| DA-005 | Migrar token JWT de `localStorage` para `HttpOnly` cookie | — | ✅ **Resolvido** (`US-043` — modo dual `HttpOnly` cookie + Bearer) |
 | DA-006 | Lazy loading nas rotas Angular | — | ✅ **Resolvido** |
 | DA-007 | Ler origens CORS de `appsettings.json` em vez de hardcoded | — | ✅ **Resolvido** (`US-038`) |
 | DA-008 | Corrigir compilação de `OficinaMotos.Tests` pós-migração v2 | — | ✅ **Resolvido** (`61/61` BE · `280/280` FE) |
