@@ -29,13 +29,11 @@ Para diagramas C4 e detalhamento de bounded contexts, consulte [arquitetura.md](
 
 ---
 
-## ADR-003 — JWT gerado no Controller
+## ADR-003 — `ITokenService` na camada Application para geração e hash de tokens
 
-**Data:** Dezembro/2025 | **Status:** Implementado (candidato a refatoração)
+**Data:** Dezembro/2025 (refatorado em 2026-11-29 — `US-042`) | **Status:** Implementado
 
-**Decisão:** `AuthService` valida credenciais; geração do JWT ocorre em `AuthController`.
-
-**Custo:** Controller concentra lógica de segurança. Recomendado extrair para `ITokenService` na camada `Application`.
+**Decisão:** `AuthService` valida credenciais e delega geração de JWT (`iss`, `aud`, claims, HS256), geração de refresh token e hash SHA-256 para `ITokenService` (`TokenService`) na camada `Application`.
 
 ---
 
@@ -108,12 +106,12 @@ Para diagramas C4 e detalhamento de bounded contexts, consulte [arquitetura.md](
 | ID | Decisão / Débito | Prioridade | Status |
 |---|---|---|---|
 | DA-001 | Aplicar `[Authorize]` globalmente via `FallbackPolicy` | — | ✅ **Resolvido** |
-| DA-002 | Refatorar `Financeiro.cs` para ACL (remover navegações cross-BC) | 🟡 Médio | Aberto |
-| DA-003 | Remover chave JWT e senha de BD do `appsettings.json` versionado | 🔴 Alto | Parcial (fail-fast pronto; arquivo ainda contém segredo dev) |
-| DA-004 | Ativar `ValidateIssuer`, `ValidateAudience` e `RequireHttpsMetadata` por ambiente | 🟡 Médio | Aberto |
+| DA-002 | Refatorar `Financeiro.cs` para ACL (remover navegações cross-BC) | — | ✅ **Resolvido** (`US-042`) |
+| DA-003 | Remover chave JWT e senha de BD do `appsettings.json` versionado | — | ✅ **Resolvido** (`US-038`) |
+| DA-004 | Ativar `ValidateIssuer`, `ValidateAudience` e `RequireHttpsMetadata` por ambiente | — | ✅ **Resolvido** (`US-038`) |
 | DA-005 | Migrar token JWT de `localStorage` para `HttpOnly` cookie | 🟡 Médio | Aberto |
 | DA-006 | Lazy loading nas rotas Angular | — | ✅ **Resolvido** |
-| DA-007 | Ler origens CORS de `appsettings.json` em vez de hardcoded | 🟢 Baixo | Aberto |
+| DA-007 | Ler origens CORS de `appsettings.json` em vez de hardcoded | — | ✅ **Resolvido** (`US-038`) |
 | DA-008 | Corrigir compilação de `OficinaMotos.Tests` pós-migração v2 | — | ✅ **Resolvido** (`61/61` BE · `280/280` FE) |
-| DA-009 | Criar CI/CD (GitHub Actions) + Dockerfiles de produção | 🟡 Alto | Aberto |
+| DA-009 | Criar CI/CD (GitHub Actions) + Dockerfiles de produção | — | ✅ **Resolvido** (`US-039`) |
 | DA-010 | Limpar legado (`features/mecanicos/`, `<Compile Remove>`, NuGets Seq/Elasticsearch) | — | ✅ **Resolvido** (`US-040`) |

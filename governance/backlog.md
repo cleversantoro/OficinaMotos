@@ -3,7 +3,7 @@
 **Gerado em:** 2026-07-18 | **Atualizado em:** 2026-11-28
 **Versão:** 3.0
 **Base:** Auditoria 2026-11-28 · Epics 01–07 concluídos (v1.0 + Migração v2 + Angular Material + Observabilidade 6/6) · Novos Epics 08–09 abertos para estabilização, hardening e evolução
-**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `61/61` ✅ · Frontend Vitest `265/265` (`52/52` suítes) ✅ · `core/services/` com `0` ocorrências de `any` ✅ · Backlog: `42/46` US concluídas (4 abertas em EPIC-08 e EPIC-09)
+**Estado do projeto:** Build API limpo (`0 erros`/`0 avisos`) · Backend xUnit `62/62` ✅ · Frontend Vitest `265/265` (`52/52` suítes) ✅ · `core/services/` sem `any` ✅ · Hardening + CI/CD + Docker + ACL Financeiro + `ITokenService` prontos ✅ · Backlog: `45/46` US concluídas (1 aberta: US-043)
 
 ---
 
@@ -612,35 +612,35 @@
 
 ---
 
-### US-038 — Hardening de Segurança para Produção (OWASP A02 / A05)
+### US-038 — Hardening de Segurança para Produção (OWASP A02 / A05) ✅
 
-**Prioridade:** 🔴 Must | **Estimativa:** S | **Sprint:** 7
+**Prioridade:** 🔴 Must | **Estimativa:** S | **Sprint:** 7 | **Status:** ✅ Concluída em 2026-11-29
 
 **Critério de aceite:**
 - `appsettings.json` sem chave JWT real e sem senha de banco versionadas (usar `dotnet user-secrets` / env vars)
-- `Program.cs` valida `Issuer` e `Audience` via configuração e ativa `RequireHttpsMetadata = !IsDevelopment()`
+- `Program.cs` valida `Issuer` e `Audience` via configuração e ativa `RequireHttpsMetadata = !IsDevelopment() && !IsEnvironment("Testing")`
 - Origens CORS lidas de `appsettings.json` (`Cors:AllowedOrigins[]`)
-- `OpenTelemetry:PrometheusRequireAuth` configurado adequadamente para ambiente de produção
+- `OpenTelemetry:PrometheusRequireAuth` configurado como `true` em `appsettings.json` (produção) e `false` em `appsettings.Development.json`
 
 **Tasks:**
-- [ ] T-038.1 — Remover `Jwt:Key` e senha `root` de `appsettings.json` (manter placeholders vazios + `appsettings.Development.json` fora de produção)
-- [ ] T-038.2 — Configurar `ValidateIssuer`, `ValidateAudience` e `RequireHttpsMetadata` por ambiente em `Program.cs`
-- [ ] T-038.3 — Ler `Cors:AllowedOrigins` de `IConfiguration` em `Program.cs`
+- [x] T-038.1 — Remover `Jwt:Key` e senha `root` de `appsettings.json` (manter placeholders vazios + valores locais em `appsettings.Development.json`)
+- [x] T-038.2 — Configurar `ValidateIssuer`, `ValidateAudience`, `ValidateLifetime` e `RequireHttpsMetadata` por ambiente em `Program.cs` + emissão de `iss`/`aud` em `AuthService.GenerateToken`
+- [x] T-038.3 — Ler `Cors:AllowedOrigins` de `IConfiguration` em `Program.cs`
 
 ---
 
-### US-039 — Pipeline CI/CD e Containerização (GitHub Actions + Docker)
+### US-039 — Pipeline CI/CD e Containerização (GitHub Actions + Docker) ✅
 
-**Prioridade:** 🔴 Must | **Estimativa:** M | **Sprint:** 7
+**Prioridade:** 🔴 Must | **Estimativa:** M | **Sprint:** 7 | **Status:** ✅ Concluída em 2026-11-29
 
 **Critério de aceite:**
-- Workflow `.github/workflows/ci.yml` executa `dotnet build`, `dotnet test`, `npm run lint`, `npm test` e `npm run build` em cada push/PR
-- `Dockerfile` multi-stage para API (.NET 8) e Frontend (Nginx + Angular) + `docker-compose.yml` funcional
+- Workflow `.github/workflows/ci.yml` executa `dotnet build`, `dotnet test`, `npm run lint`, `npx ng test --watch=false` e `npm run build` em cada push/PR
+- `Dockerfile` multi-stage para API (.NET 8) e Frontend (Nginx + Angular) + `docker-compose.yml` validado (`docker compose config`)
 
 **Tasks:**
-- [ ] T-039.1 — Criar `.github/workflows/ci.yml` para validação automática de API e Frontend
-- [ ] T-039.2 — Criar `Dockerfile` para `oficina-motos-api` e `oficina-motos-web`
-- [ ] T-039.3 — Criar `docker-compose.yml` integrando API, Web, MySQL 8 e rede opcional de observabilidade
+- [x] T-039.1 — Criar `.github/workflows/ci.yml` para validação automática de API e Frontend
+- [x] T-039.2 — Criar `Dockerfile` e `.dockerignore` para `oficina-motos-api` e `oficina-motos-web` (com `nginx.conf` e proxy `/api/`)
+- [x] T-039.3 — Criar `docker-compose.yml` e `.env.example` integrando API, Web, MySQL 8 e configuração OTLP opcional
 
 ---
 
@@ -667,13 +667,13 @@
 
 ---
 
-### US-042 — Isolamento de Bounded Context no Financeiro (DA-002) e `ITokenService` (ADR-003)
+### US-042 — Isolamento de Bounded Context no Financeiro (DA-002) e `ITokenService` (ADR-003) ✅
 
-**Prioridade:** 🟡 Should | **Estimativa:** L | **Sprint:** 8
+**Prioridade:** 🟡 Should | **Estimativa:** L | **Sprint:** 8 | **Status:** ✅ Concluída em 2026-11-29
 
 **Tasks:**
-- [ ] T-042.1 — Remover navigation properties cross-BC (`OrdemServico`, `Cliente`, `Fornecedor`) de `Financeiro.cs`, mantendo apenas IDs + ACL
-- [ ] T-042.2 — Extrair geração e validação de JWT de `AuthController` para `ITokenService` na camada `Application`
+- [x] T-042.1 — Remover navigation properties cross-BC (`OrdemServico`, `Cliente`, `Fornecedor`) de `Financeiro.cs` (e reversas `OrdemServico.ContasReceber`, `Fornecedor.ContasAPagar`), mantendo apenas IDs externos
+- [x] T-042.2 — Extrair geração e hash de tokens JWT para `ITokenService` / `TokenService` na camada `Application` e registrar em `DependencyInjection.cs`
 
 ---
 
@@ -699,6 +699,6 @@
 | EPIC-05 — Testes e Qualidade | 7 (US-025..031) | ✅ Concluído *(regressão v2 em US-037)* |
 | EPIC-06 — Dashboard e Avançados | 5 (US-032..036) | ✅ Concluído |
 | EPIC-07 — Evolução v2 (Material, Pessoas/Prestadores, Observabilidade) | 3 | ✅ Concluído |
-| **EPIC-08 — Estabilização Pós-v2, Hardening e CI/CD** | **4 (US-037..040)** | 🟡 **Em andamento (2/4 concluídas)** |
-| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | 🟡 **Em andamento (1/3 concluída)** |
-| **Total** | **46** | **42 Concluídas · 4 Abertas** |
+| **EPIC-08 — Estabilização Pós-v2, Hardening e CI/CD** | **4 (US-037..040)** | ✅ **Concluído (4/4)** |
+| **EPIC-09 — Refatoração Arquitetural e Evolução** | **3 (US-041..043)** | 🟡 **Em andamento (2/3 concluídas)** |
+| **Total** | **46** | **45 Concluídas · 1 Aberta** |

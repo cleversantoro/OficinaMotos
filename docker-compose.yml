@@ -1,0 +1,45 @@
+services:
+  api:
+    build:
+      context: ./oficina-motos-api
+      dockerfile: Dockerfile
+    container_name: oficina-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__OficinaDb: "server=${MYSQL_HOST:-mysql-central};port=${MYSQL_PORT:-3306};database=${MYSQL_DATABASE:-oficina_db};user=${MYSQL_USER:-root};password=${MYSQL_PASSWORD:-root}"
+      Jwt__Key: ${JWT_KEY:?Defina JWT_KEY no arquivo .env (minimo 32 caracteres)}
+      Jwt__Issuer: ${JWT_ISSUER:-OficinaMotos.API}
+      Jwt__Audience: ${JWT_AUDIENCE:-OficinaMotos.Web}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:4200}
+      OpenTelemetry__ServiceName: OficinaMotos.API
+      OpenTelemetry__OtlpEndpoint: ${OTLP_ENDPOINT:-}
+      OpenTelemetry__EnablePrometheus: ${OTEL_ENABLE_PROMETHEUS:-true}
+      OpenTelemetry__PrometheusRequireAuth: ${OTEL_PROMETHEUS_REQUIRE_AUTH:-true}
+    ports:
+      - "${API_PORT:-5287}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - oficina-net
+      - mysql_default
+
+  web:
+    build:
+      context: ./oficina-motos-web
+      dockerfile: Dockerfile
+    container_name: oficina-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-4200}:80"
+    networks:
+      - oficina-net
+
+networks:
+  oficina-net:
+    driver: bridge
+  mysql_default:
+    external: true

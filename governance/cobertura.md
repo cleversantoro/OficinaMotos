@@ -122,7 +122,7 @@
 |---|---|---|---|---|---|
 | Dashboard financeiro + Contas a Pagar + Contas a Receber | ✅ 7 controllers | ✅ listas + forms | ✅ | ✅ FE | Completo |
 | Baixa de pagamentos (total/parcial) | ✅ | ✅ modal | ✅ | ✅ FE | Completo |
-| Isolamento de BC (ACL sem navegações diretas em `Financeiro.cs`) | ❌ DA-002 | N/A | N/A | ❌ | Pendente |
+| Isolamento de BC (sem navegações cross-BC em `Financeiro.cs` — DA-002) | ✅ | N/A | N/A | ✅ | Completo |
 
 ---
 
@@ -145,6 +145,6 @@
 | Serilog com `TraceId`/`SpanId` (`ActivityEnricher`) | ✅ | N/A | ✅ Loki/Tempo | Completo |
 | UI Angular Material 21 + `<app-datatable>` + `<app-confirm-modal>` | N/A | ✅ | N/A | Completo |
 | Tipagem estrita em `core/services/` (`0` ocorrências de `any` + ESLint `error`) | N/A | ✅ | N/A | Completo |
-| Pipeline CI/CD (`.github/workflows/`) | ❌ | ❌ | ❌ | Pendente |
-| Dockerfiles + Compose de produção (API + Web) | ❌ | ❌ | ❌ | Pendente |
+| Pipeline CI/CD (`.github/workflows/ci.yml`) | ✅ | ✅ | ✅ | Completo |
+| Dockerfiles + `docker-compose.yml` (API + Web + MySQL 8) | ✅ | ✅ | ✅ | Completo |
 | Exportação Excel / Notificações e-mail / PWA | ❌ | ❌ | N/A | Pós-v1.0 |

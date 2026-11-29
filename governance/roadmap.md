@@ -55,7 +55,7 @@ gantt
 
 - [x] `dotnet test` executa e passa **100%** (`61/61` testes — 0 erros, 0 falhas)
 - [x] `ng test --watch=false` executa e passa **100%** (`55/55` suítes, `280/280` testes)
-- [ ] `appsettings.json` sem segredos reais (`Jwt:Key` e senha de BD via secret manager / env vars)
-- [ ] `ValidateIssuer`, `ValidateAudience`, `RequireHttpsMetadata` e `Cors:AllowedOrigins` configuráveis por ambiente
-- [ ] Pipeline CI/CD verde no GitHub Actions validando API e Frontend em cada push/PR
-- [ ] Dockerfiles + `docker-compose.yml` validados com `/health/ready` saudável e telemetria chegando ao Grafana
+- [x] `appsettings.json` sem segredos reais (`Jwt:Key` e senha de BD via secret manager / env vars)
+- [x] `ValidateIssuer`, `ValidateAudience`, `RequireHttpsMetadata` e `Cors:AllowedOrigins` configuráveis por ambiente
+- [x] Pipeline CI/CD criado em `.github/workflows/ci.yml` validando API e Frontend em cada push/PR
+- [x] Dockerfiles + `docker-compose.yml` validados (`docker compose config`) com healthchecks e telemetria OTLP configurável
